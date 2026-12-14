@@ -2,6 +2,7 @@
 // touches the DOM.
 
 import { cleanProject } from "./entries";
+import { normalizeMood } from "./moods";
 
 const INVALID = "That file isn't a Build log export.";
 const DUPLICATE = "Nothing new in that file. Everything in it is already here.";
@@ -29,14 +30,19 @@ export function parseImport(raw, knownIds) {
     if (known.has(id)) continue;
     known.add(id);
 
-    incoming.push({
+    const entry = {
       id,
       date: item.date,
       project:
         typeof item.project === "string" ? cleanProject(item.project) : "",
       text: item.text,
       addedAt: Number(item.addedAt) || Date.now(),
-    });
+    };
+    const mood = normalizeMood(item.mood);
+    if (mood) entry.mood = mood;
+    if (item.best === true) entry.best = true;
+
+    incoming.push(entry);
   }
 
   if (incoming.length === 0) return { message: DUPLICATE };

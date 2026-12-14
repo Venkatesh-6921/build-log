@@ -131,7 +131,7 @@ export function WeekPostcard({
 
             <figure className="postcard__quote">
               <figcaption className="postcard__quote-label">
-                One line from the week
+                {card.best ? "Best line of the week" : "One line from the week"}
               </figcaption>
               <blockquote>{card.line || "Nothing written this week yet."}</blockquote>
               {card.lineDate ? (

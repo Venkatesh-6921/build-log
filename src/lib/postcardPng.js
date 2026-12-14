@@ -1,6 +1,7 @@
 // The postcard as a PNG. Canvas lives here so the dialog stays plain React.
 
-import { fromKey, shortDate } from "./dates";
+import { fromKey, fullDate, shortDate } from "./dates";
+import { moodById } from "./moods";
 
 const MIST = "#ECF0EE";
 const PAPER = "#FBFCFA";
@@ -36,6 +37,19 @@ function ellipse(ctx, x, y, rx, ry, rotation = 0) {
 }
 
 function wrapLines(ctx, text, maxWidth, maxLines) {
+  const lines = wrapAll(ctx, text, maxWidth);
+  if (lines.length <= maxLines) return lines;
+
+  const kept = lines.slice(0, maxLines);
+  let last = kept[maxLines - 1];
+  while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) {
+    last = last.slice(0, -1);
+  }
+  kept[maxLines - 1] = `${last.trimEnd()}…`;
+  return kept;
+}
+
+function wrapAll(ctx, text, maxWidth) {
   const words = String(text)
     .replace(/\s+/g, " ")
     .trim()
@@ -54,15 +68,7 @@ function wrapLines(ctx, text, maxWidth, maxLines) {
     }
   }
   if (line) lines.push(line);
-  if (lines.length <= maxLines) return lines;
-
-  const kept = lines.slice(0, maxLines);
-  let last = kept[maxLines - 1];
-  while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) {
-    last = last.slice(0, -1);
-  }
-  kept[maxLines - 1] = `${last.trimEnd()}…`;
-  return kept;
+  return lines;
 }
 
 function drawPandaStamp(ctx, cx, cy, radius) {
@@ -264,7 +270,11 @@ function drawCard(ctx, card) {
 
   ctx.fillStyle = MUTED;
   ctx.font = sans(600, 24);
-  ctx.fillText("One line from the week", 150, 814);
+  ctx.fillText(
+    card.best ? "Best line of the week" : "One line from the week",
+    150,
+    814
+  );
 
   const quote = card.line || "Nothing written this week yet.";
   ctx.fillStyle = card.line ? INK : MUTED;
@@ -297,7 +307,142 @@ function drawCard(ctx, card) {
   ctx.fillText("venkatesh-6921.github.io/build-log", 150, 1234);
 }
 
-export async function downloadPostcard(card) {
+function drawStar(ctx, cx, cy, outer) {
+  ctx.beginPath();
+  for (let index = 0; index < 10; index += 1) {
+    const radius = index % 2 === 0 ? outer : outer * 0.46;
+    const angle = -Math.PI / 2 + (index * Math.PI) / 5;
+    const x = cx + Math.cos(angle) * radius;
+    const y = cy + Math.sin(angle) * radius;
+    if (index === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawQuoteCard(ctx, entry) {
+  const W = 1080;
+  const H = 1350;
+
+  ctx.fillStyle = MIST;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = "rgba(30, 41, 37, 0.09)";
+  for (let x = 18; x < W; x += 36) {
+    for (let y = 18; y < H; y += 36) {
+      ctx.beginPath();
+      ctx.arc(x, y, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.save();
+  ctx.shadowColor = "rgba(30, 41, 37, 0.18)";
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 12;
+  rounded(ctx, 54, 54, W - 108, H - 108, 26);
+  ctx.fillStyle = PAPER;
+  ctx.fill();
+  ctx.restore();
+
+  rounded(ctx, 54, 54, W - 108, H - 108, 26);
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Brand mark and name.
+  ctx.save();
+  ctx.translate(150, 150);
+  ctx.rotate(-0.14);
+  rounded(ctx, -9, -9, 18, 18, 5);
+  ctx.fillStyle = ACCENT;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = INK;
+  ctx.font = sans(650, 34);
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("Build log", 178, 162);
+
+  ctx.fillStyle = MUTED;
+  ctx.font = sans(500, 24);
+  ctx.textAlign = "right";
+  ctx.fillText(fullDate.format(fromKey(entry.date)), 930, 162);
+  ctx.textAlign = "left";
+
+  drawPandaStamp(ctx, 870, 300, 84);
+
+  ctx.font = sans(600, 23);
+  if (entry.best) {
+    ctx.fillStyle = GOLD_DEEP;
+    drawStar(ctx, 160, 310, 11);
+    ctx.fillText("Best line", 180, 318);
+  } else {
+    ctx.fillStyle = MUTED;
+    ctx.fillText("From the log", 150, 318);
+  }
+
+  const maxWidth = 780;
+  const maxHeight = 560;
+  let size = 58;
+  let lines = [];
+  let lineHeight = Math.round(size * 1.3);
+  for (;;) {
+    ctx.font = serif(500, size);
+    lines = wrapAll(ctx, entry.text, maxWidth);
+    lineHeight = Math.round(size * 1.3);
+    if (lines.length * lineHeight <= maxHeight || size <= 30) break;
+    size -= 4;
+  }
+
+  const maxLines = Math.max(1, Math.floor(maxHeight / lineHeight));
+  if (lines.length > maxLines) {
+    lines = lines.slice(0, maxLines);
+    let last = lines[maxLines - 1];
+    while (
+      last.length > 1 &&
+      ctx.measureText(`${last}…`).width > maxWidth
+    ) {
+      last = last.slice(0, -1);
+    }
+    lines[maxLines - 1] = `${last.trimEnd()}…`;
+  }
+
+  const block = lines.length * lineHeight;
+  const quoteTop = 430 + Math.min(90, Math.max(0, (maxHeight - block) / 2));
+  ctx.fillStyle = INK;
+  ctx.font = serif(500, size);
+  ctx.textBaseline = "top";
+  lines.forEach((line, index) => {
+    ctx.fillText(line, 150, quoteTop + index * lineHeight);
+  });
+  ctx.textBaseline = "alphabetic";
+
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(150, 1046);
+  ctx.lineTo(930, 1046);
+  ctx.stroke();
+
+  const bits = [];
+  if (entry.project) bits.push(entry.project);
+  const mood = moodById(entry.mood);
+  if (mood) bits.push(`Felt ${mood.label.toLowerCase()}`);
+  if (bits.length) {
+    ctx.fillStyle = ACCENT_DEEP;
+    ctx.font = sans(600, 26);
+    ctx.fillText(bits.join("  ·  "), 150, 1112);
+  }
+
+  ctx.fillStyle = MUTED;
+  ctx.font = sans(500, 23);
+  ctx.fillText("Saved in the browser. Nothing leaves the machine.", 150, 1208);
+  ctx.fillText("venkatesh-6921.github.io/build-log", 150, 1248);
+}
+
+async function cardBlob(draw, label) {
   if (document.fonts?.ready) {
     try {
       await document.fonts.ready;
@@ -310,19 +455,33 @@ export async function downloadPostcard(card) {
   canvas.width = 1080;
   canvas.height = 1350;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("This browser cannot draw the postcard.");
+  if (!ctx) throw new Error(`This browser cannot draw the ${label}.`);
 
-  drawCard(ctx, card);
+  draw(ctx);
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("The postcard image could not be made.");
+  if (!blob) throw new Error(`The ${label} image could not be made.`);
+  return blob;
+}
 
+async function saveBlobPng(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `build-log-week-${card.end}.png`;
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function downloadPostcard(card) {
+  const blob = await cardBlob((ctx) => drawCard(ctx, card), "postcard");
+  await saveBlobPng(blob, `build-log-week-${card.end}.png`);
+}
+
+export async function downloadQuoteCard(entry) {
+  if (!entry?.text) throw new Error("There is no entry to draw.");
+  const blob = await cardBlob((ctx) => drawQuoteCard(ctx, entry), "quote card");
+  await saveBlobPng(blob, `build-log-line-${entry.date}.png`);
 }

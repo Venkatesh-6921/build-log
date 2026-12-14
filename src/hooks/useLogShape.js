@@ -11,18 +11,19 @@ import {
   monthShape,
   todayKey,
 } from "../lib/dates";
+import { moodForDay } from "../lib/moods";
 
 // Everything the screen derives from the entries, memoised in one place.
 // Pure functions live in lib/; this hook only remembers their results.
-export function useLogShape(entries, restDays = []) {
+export function useLogShape(entries, restDays = [], monthDate = new Date()) {
   const today = todayKey();
 
   const sorted = useMemo(() => sortEntries(entries), [entries]);
   const projects = useMemo(() => projectNames(entries), [entries]);
   const ledger = useMemo(() => buildLedger(entries, today), [entries, today]);
   const month = useMemo(
-    () => monthShape(entries, new Date(), restDays),
-    [entries, restDays]
+    () => monthShape(entries, monthDate, restDays),
+    [entries, monthDate, restDays]
   );
   const streak = useMemo(
     () => computeStreak(entries.map((entry) => entry.date), restDays),
@@ -36,6 +37,20 @@ export function useLogShape(entries, restDays = []) {
     () => entries.some((entry) => entry.date === today),
     [entries, today]
   );
+  const todayMood = useMemo(
+    () => moodForDay(entries, today),
+    [entries, today]
+  );
 
-  return { today, sorted, projects, ledger, month, streak, longest, loggedToday };
+  return {
+    today,
+    sorted,
+    projects,
+    ledger,
+    month,
+    streak,
+    longest,
+    loggedToday,
+    todayMood,
+  };
 }

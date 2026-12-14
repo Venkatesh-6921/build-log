@@ -1,12 +1,16 @@
+import { MoodPicker } from "./MoodFace";
+
 export function Composer({
   text,
   project,
   date,
   today,
   projects,
+  mood,
   onText,
   onProject,
   onDate,
+  onMood,
   onSubmit,
 }) {
   return (
@@ -28,6 +32,11 @@ export function Composer({
           autoComplete="off"
         />
       </label>
+
+      <div className="composer__feel">
+        <span className="composer__feel-label">Feel</span>
+        <MoodPicker value={mood} onChange={onMood} />
+      </div>
 
       <div className="composer__actions">
         <label className="composer__project">

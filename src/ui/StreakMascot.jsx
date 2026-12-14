@@ -1,11 +1,62 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+
+import { moodById } from "../lib/moods";
+import { MoodGlyph } from "./MoodFace";
 
 // Two animals, one rig: same canvas, same head anchor, same notebook. The
 // panda holds today's page; the red panda is still waiting for one.
 // Idle motion lives in styles.css so it can respect prefers-reduced-motion.
 
-function Panda({ crown = false }) {
+// A thought bubble, drawn inside the 168x168 frame so it bobs with the animal
+// instead of floating over it as a separate layer.
+function MoodBubble({ mood, fresh = false }) {
+  const info = moodById(mood);
+  if (!info) return null;
+
+  return (
+    <g transform="translate(4 3)" aria-hidden="true">
+      <g
+        className="mascot__mood"
+        data-fresh={fresh ? "true" : "false"}
+        style={{ color: info.color }}
+      >
+        <rect
+          x="0"
+          y="0"
+          width="46"
+          height="35"
+          rx="11"
+          fill="#FBFCFA"
+          stroke="#B9C7C1"
+          strokeWidth="1.5"
+        />
+        <circle cx="41" cy="7" r="2.6" fill={info.color} />
+        <g transform="translate(11 5.5)">
+          <MoodGlyph mood={mood} />
+        </g>
+        <circle
+          cx="35"
+          cy="41"
+          r="3.4"
+          fill="#FBFCFA"
+          stroke="#B9C7C1"
+          strokeWidth="1.4"
+        />
+        <circle
+          cx="41"
+          cy="47"
+          r="1.9"
+          fill="#FBFCFA"
+          stroke="#B9C7C1"
+          strokeWidth="1.2"
+        />
+      </g>
+    </g>
+  );
+}
+
+function Panda({ crown = false, mood = "", moodFresh = false }) {
   return (
     <svg
       className="mascot__art"
@@ -169,6 +220,8 @@ function Panda({ crown = false }) {
           </g>
         ) : null}
 
+        <MoodBubble mood={mood} fresh={moodFresh} />
+
         <g className="mascot__fx">
           <path
             d="M136 20l2.4 6.2 6.2 2.4-6.2 2.4-2.4 6.2-2.4-6.2-6.2-2.4 6.2-2.4z"
@@ -182,7 +235,7 @@ function Panda({ crown = false }) {
   );
 }
 
-function RedPanda({ crown = false }) {
+function RedPanda({ crown = false, mood = "", moodFresh = false }) {
   return (
     <svg
       className="mascot__art"
@@ -354,6 +407,8 @@ function RedPanda({ crown = false }) {
           </g>
         ) : null}
 
+        <MoodBubble mood={mood} fresh={moodFresh} />
+
         <g className="mascot__fx" fill="#9AA8A1">
           <circle cx="130" cy="34" r="2.2" />
           <circle cx="139" cy="29" r="2.2" />
@@ -372,9 +427,12 @@ export function StreakMascot({
   crown = false,
   sleepy = false,
   resting = false,
+  mood = "",
 }) {
   const reduce = useReducedMotion();
   const [hopping, setHopping] = useState(false);
+  const seenMood = useRef(mood);
+  const [moodFresh, setMoodFresh] = useState(false);
 
   // A save is a small event, not a state: hop once, then settle back down.
   useEffect(() => {
@@ -384,7 +442,20 @@ export function StreakMascot({
     return () => window.clearTimeout(id);
   }, [hop, reduce]);
 
+  // The thought bubble pops when the mood is newly chosen, not on reload.
+  useEffect(() => {
+    if (!mood || mood === seenMood.current) {
+      seenMood.current = mood;
+      return;
+    }
+    seenMood.current = mood;
+    setMoodFresh(true);
+    const id = window.setTimeout(() => setMoodFresh(false), 760);
+    return () => window.clearTimeout(id);
+  }, [mood]);
+
   const drowsy = sleepy || resting;
+  const moodInfo = moodById(mood);
   const days = `${streak} day${streak === 1 ? "" : "s"}`;
   const status =
     resting && !loggedToday
@@ -392,7 +463,7 @@ export function StreakMascot({
       : loggedToday
         ? `Today is logged. ${days} in a row.${
             crown ? " A paper crown for seven days." : ""
-          }`
+          }${moodInfo ? ` Feeling ${moodInfo.label.toLowerCase()}.` : ""}`
         : "Nothing logged today yet.";
 
   return (
@@ -404,6 +475,7 @@ export function StreakMascot({
       data-crown={crown ? "true" : "false"}
       data-sleepy={drowsy ? "true" : "false"}
       data-resting={resting ? "true" : "false"}
+      data-mood={mood || "none"}
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -414,7 +486,11 @@ export function StreakMascot({
           exit={reduce ? {} : { opacity: 0, scale: 0.92, y: -4 }}
           transition={{ type: "spring", stiffness: 300, damping: 24 }}
         >
-          {loggedToday ? <Panda crown={crown} /> : <RedPanda crown={crown} />}
+          {loggedToday ? (
+            <Panda crown={crown} mood={mood} moodFresh={moodFresh} />
+          ) : (
+            <RedPanda crown={crown} mood={mood} moodFresh={moodFresh} />
+          )}
         </motion.div>
       </AnimatePresence>
 

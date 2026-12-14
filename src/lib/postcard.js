@@ -63,9 +63,14 @@ export function buildWeekCard(entries, todayKey, restDays = []) {
     projectNames.push(entry.project);
   });
 
-  const lineEntry = [...inWeek].sort(
-    (a, b) => b.text.length - a.text.length || b.addedAt - a.addedAt
-  )[0];
+  const bestEntry = [...inWeek]
+    .filter((entry) => entry.best)
+    .sort((a, b) => b.addedAt - a.addedAt)[0];
+  const lineEntry =
+    bestEntry ??
+    [...inWeek].sort(
+      (a, b) => b.text.length - a.text.length || b.addedAt - a.addedAt
+    )[0];
 
   return {
     start,
@@ -77,5 +82,6 @@ export function buildWeekCard(entries, todayKey, restDays = []) {
     projects: projectNames,
     line: lineEntry?.text ?? "",
     lineDate: lineEntry?.date ?? "",
+    best: Boolean(bestEntry),
   };
 }

@@ -1,26 +1,34 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Star, Trash2 } from "lucide-react";
 
 import { fromKey, shortDate } from "../lib/dates";
+import { moodById } from "../lib/moods";
 import { ClampedText } from "./ClampedText";
+import { MoodFace, MoodPicker } from "./MoodFace";
 
 function EntryRow({
   entry,
   editing,
   draft,
   draftProject,
+  draftMood,
   onStartEdit,
   onDraft,
   onDraftProject,
+  onDraftMood,
   onSaveEdit,
   onCancelEdit,
   onDelete,
+  onToggleBest,
   onOpenReader,
   reduceMotion,
 }) {
+  const mood = moodById(entry.mood);
   return (
     <motion.li
       className="entry"
+      data-mood={entry.mood || "none"}
+      data-best={entry.best ? "true" : "false"}
       layout={reduceMotion ? false : "position"}
       initial={reduceMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
@@ -40,10 +48,42 @@ function EntryRow({
             {entry.project ? (
               <span className="entry__project">{entry.project}</span>
             ) : null}
+            {mood ? (
+              <span
+                className="entry__mood"
+                data-mood={entry.mood}
+                title={`Felt ${mood.label.toLowerCase()}`}
+              >
+                <MoodFace mood={entry.mood} size={15} />
+                <span className="sr-only">Felt {mood.label.toLowerCase()}</span>
+              </span>
+            ) : null}
           </span>
 
           {editing ? null : (
             <div className="entry__tools">
+              <button
+                className="entry__best"
+                type="button"
+                onClick={() => onToggleBest(entry)}
+                aria-pressed={entry.best === true}
+                aria-label={
+                  entry.best
+                    ? "Remove this line from the week postcard"
+                    : "Feature this line in the week postcard"
+                }
+                title={
+                  entry.best
+                    ? "Best line. It leads the week postcard."
+                    : "Feature this line in the week postcard"
+                }
+              >
+                <Star
+                  size={15}
+                  strokeWidth={1.75}
+                  fill={entry.best ? "currentColor" : "none"}
+                />
+              </button>
               <button
                 className="entry__edit-button"
                 type="button"
@@ -96,6 +136,9 @@ function EntryRow({
                 onChange={(event) => onDraftProject(event.target.value)}
               />
             </label>
+            <div className="entry__edit-mood">
+              <MoodPicker value={draftMood} onChange={onDraftMood} compact />
+            </div>
             <div className="entry__edit-actions">
               <button
                 className="entry__edit-cancel"
@@ -127,12 +170,15 @@ export function EntryThread({
   editingId,
   draft,
   draftProject,
+  draftMood,
   onStartEdit,
   onDraft,
   onDraftProject,
+  onDraftMood,
   onSaveEdit,
   onCancelEdit,
   onDelete,
+  onToggleBest,
   onOpenReader,
 }) {
   const reduceMotion = useReducedMotion();
@@ -151,12 +197,15 @@ export function EntryThread({
                 editing={editingId === entry.id}
                 draft={draft}
                 draftProject={draftProject}
+                draftMood={draftMood}
                 onStartEdit={onStartEdit}
                 onDraft={onDraft}
                 onDraftProject={onDraftProject}
+                onDraftMood={onDraftMood}
                 onSaveEdit={onSaveEdit}
                 onCancelEdit={onCancelEdit}
                 onDelete={onDelete}
+                onToggleBest={onToggleBest}
                 onOpenReader={onOpenReader}
                 reduceMotion={reduceMotion}
               />

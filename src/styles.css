@@ -41,6 +41,27 @@ body {
   background: var(--accent-soft);
 }
 
+/* One ink per feeling. Anything carrying data-mood can borrow it. */
+[data-mood="focused"] {
+  --mood: #3e6b5a;
+  --mood-soft: #e2ece7;
+}
+
+[data-mood="stuck"] {
+  --mood: #a97f2f;
+  --mood-soft: #f3ead8;
+}
+
+[data-mood="proud"] {
+  --mood: #c47a34;
+  --mood-soft: #f7e8d8;
+}
+
+[data-mood="tired"] {
+  --mood: #6c7f8e;
+  --mood-soft: #e6ebef;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -338,6 +359,72 @@ body {
   transform-origin: 50% 100%;
 }
 
+/* A thought bubble for the feeling of the day. It only pops when the mood is
+   newly chosen, never on a reload. */
+.mascot__mood {
+  transform-box: fill-box;
+  transform-origin: 92% 96%;
+}
+
+.mascot__mood[data-fresh="true"] {
+  animation: mood-pop 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The streak as a vine. One leaf per day of the run, a flower at seven, a
+   folded blanket over the pot on a rest day. */
+.vine {
+  flex: 0 0 100%;
+  width: 100%;
+  margin-top: 0.15rem;
+}
+
+.vine__art {
+  display: block;
+  width: 100%;
+  max-width: 248px;
+  height: auto;
+  overflow: visible;
+}
+
+.vine__sway {
+  transform-box: fill-box;
+  transform-origin: 18% 50%;
+  animation: leaf-sway 5.6s ease-in-out infinite;
+}
+
+.vine__leaf {
+  transform-box: fill-box;
+  transform-origin: 16% 50%;
+}
+
+.vine__leaf[data-fresh="true"] {
+  animation: leaf-pop 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vine__flower {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flower-sway 6.4s ease-in-out infinite;
+}
+
+.vine__blanket {
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.vine[data-resting="true"] .vine__blanket {
+  opacity: 1;
+}
+
+.vine[data-resting="true"] .vine__leaf,
+.vine[data-resting="true"] .vine__flower {
+  animation-duration: 8s;
+}
+
+.vine[data-seed="true"] .vine__art {
+  opacity: 0.78;
+}
+
 /* ---------------------------------------------------------------- calendar */
 
 .calendar {
@@ -351,17 +438,52 @@ body {
 
 .calendar__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 0.85rem;
 }
 
+.calendar__month {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.calendar__arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.calendar__arrow:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.calendar__arrow:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
 .calendar__title {
   margin: 0;
+  overflow: hidden;
   font-size: 1rem;
   font-weight: 650;
   letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .calendar__count {
@@ -475,7 +597,23 @@ body {
   background: #f5d9a2;
 }
 
-.calendar__day.is-heavy .calendar__dot {
+.calendar__dot[data-mood="focused"] {
+  background: #cfe7da;
+}
+
+.calendar__dot[data-mood="stuck"] {
+  background: #f0d79d;
+}
+
+.calendar__dot[data-mood="proud"] {
+  background: #f3c9a8;
+}
+
+.calendar__dot[data-mood="tired"] {
+  background: #cfdae3;
+}
+
+.calendar__day.is-heavy .calendar__dot[data-mood="none"] {
   background: #efc979;
 }
 
@@ -531,6 +669,70 @@ body {
 .composer__text:focus-visible {
   outline: none;
   box-shadow: none;
+}
+
+/* Moods are optional ink, not a required field. The row stays quiet until one
+   is picked, then only the chosen face carries colour. */
+.composer__feel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  padding: 0.05rem 0.15rem 0.55rem;
+}
+
+.composer__feel-label {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.mood {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  min-height: 34px;
+  padding: 0 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.mood svg {
+  color: var(--mood, currentColor);
+  flex: none;
+}
+
+.mood:hover {
+  background: var(--mood-soft, var(--accent-soft));
+  color: var(--ink);
+}
+
+.mood[data-selected="true"] {
+  border-color: var(--mood);
+  background: var(--mood-soft);
+  color: var(--mood);
+}
+
+.moods--compact .mood {
+  justify-content: center;
+  width: 34px;
+  padding: 0;
 }
 
 .composer__actions {
@@ -1210,6 +1412,21 @@ body {
   white-space: nowrap;
 }
 
+.entry__mood {
+  display: inline-flex;
+  align-items: center;
+  color: var(--mood);
+}
+
+.entry[data-mood]:not([data-mood="none"]) .entry__dot {
+  background: var(--mood);
+}
+
+.entry[data-best="true"] .entry__dot {
+  background: var(--today);
+  transform: scale(1.18);
+}
+
 .entry__tools {
   display: flex;
   flex: none;
@@ -1223,6 +1440,7 @@ body {
   opacity: 1;
 }
 
+.entry__best,
 .entry__edit-button,
 .entry__delete {
   display: grid;
@@ -1236,6 +1454,15 @@ body {
   color: var(--muted);
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease;
+}
+
+.entry__best:hover {
+  background: #f6ecd8;
+  color: var(--today);
+}
+
+.entry__best[aria-pressed="true"] {
+  color: var(--today);
 }
 
 .entry__edit-button:hover,
@@ -1309,6 +1536,12 @@ body {
   color: var(--ink);
   font: inherit;
   font-size: 0.84rem;
+}
+
+.entry__edit-mood {
+  display: flex;
+  align-items: center;
+  padding-left: 0.15rem;
 }
 
 .entry__edit textarea:focus-visible,
@@ -1537,6 +1770,26 @@ body {
   font-weight: 550;
 }
 
+.reader__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  min-width: 0;
+}
+
+.reader__mood {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--mood-soft);
+  color: var(--mood);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
 .reader__close {
   display: grid;
   place-items: center;
@@ -1614,22 +1867,44 @@ body {
 .reader__foot {
   display: flex;
   justify-content: flex-end;
+  gap: 0.45rem;
   padding: 0.6rem 0.7rem;
   border-top: 1px solid var(--line);
 }
 
+.reader__save,
 .reader__edit {
   min-height: 40px;
   padding: 0 0.9rem;
-  border: 1px solid var(--line-strong);
   border-radius: 9px;
-  background: var(--raised);
-  color: var(--muted);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.reader__save {
+  border: 0;
+  background: var(--accent);
+  color: #f4f8f5;
+  font-weight: 650;
+}
+
+.reader__save:hover:not(:disabled) {
+  background: var(--accent-deep);
+}
+
+.reader__save:disabled {
+  background: #dfe6e2;
+  color: #8c9a94;
+  cursor: not-allowed;
+}
+
+.reader__edit {
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  color: var(--muted);
 }
 
 .reader__edit:hover {
@@ -2104,6 +2379,56 @@ body {
   }
 }
 
+@keyframes mood-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(5px) scale(0.45);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.07);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes leaf-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes leaf-sway {
+  0%,
+  100% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(3.2deg);
+  }
+}
+
+@keyframes flower-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
 /* -------------------------------------------------------------- small screens */
 
 @media (max-width: 480px) {
@@ -2135,6 +2460,23 @@ body {
   .calendar {
     padding: 0.95rem 0.9rem 1rem;
     border-radius: 15px;
+  }
+
+  .calendar__head {
+    gap: 0.4rem;
+  }
+
+  .calendar__arrow {
+    width: 36px;
+    height: 36px;
+  }
+
+  .calendar__title {
+    font-size: 0.92rem;
+  }
+
+  .calendar__count {
+    font-size: 0.72rem;
   }
 
   .calendar__grid,
@@ -2172,6 +2514,25 @@ body {
 
   .composer__save {
     padding-inline: 0.9rem;
+  }
+
+  .mood {
+    min-height: 32px;
+    padding: 0 0.42rem;
+    font-size: 0.72rem;
+  }
+
+  .moods--compact .mood {
+    width: 32px;
+  }
+
+  .reader__foot {
+    padding: 0.55rem;
+  }
+
+  .reader__save,
+  .reader__edit {
+    padding: 0 0.7rem;
   }
 
   .ledger__hint {
@@ -2301,7 +2662,11 @@ body {
   .mascot__zzz span,
   .mascot__blanket,
   .mascot__crown,
-  .mascot__shadow {
+  .mascot__mood,
+  .mascot__shadow,
+  .vine__sway,
+  .vine__leaf,
+  .vine__flower {
     animation: none;
   }
 }

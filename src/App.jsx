@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { fromKey, fullDate, shortDate, todayKey } from "./lib/dates";
+import { fromKey, fullDate, monthKey, shortDate, shiftMonth, todayKey } from "./lib/dates";
 import { cleanProject, cleanText, entriesForProject, searchEntries } from "./lib/entries";
 import {
   downloadText,
@@ -11,7 +11,7 @@ import {
 } from "./lib/io";
 import { memoryCandidates, monthsAgoLabel } from "./lib/memories";
 import { buildWeekCard } from "./lib/postcard";
-import { downloadPostcard } from "./lib/postcardPng";
+import { downloadPostcard, downloadQuoteCard } from "./lib/postcardPng";
 import { isRestDay, usedRestThisMonth } from "./lib/rest";
 import { useEntries } from "./hooks/useEntries";
 import { useLogShape } from "./hooks/useLogShape";
@@ -34,12 +34,24 @@ import { WeekPostcard } from "./ui/WeekPostcard";
 export default function App() {
   const { entries, add, edit, remove, merge } = useEntries();
   const { restDays, takeRest } = useRestDays();
-  const { today, sorted, projects, ledger, month, streak, longest, loggedToday } =
-    useLogShape(entries, restDays);
+  const [monthDate, setMonthDate] = useState(() => new Date());
+  const [monthDirection, setMonthDirection] = useState(1);
+  const {
+    today,
+    sorted,
+    projects,
+    ledger,
+    month,
+    streak,
+    longest,
+    loggedToday,
+    todayMood,
+  } = useLogShape(entries, restDays, monthDate);
 
   const [text, setText] = useState("");
   const [date, setDate] = useState(todayKey);
   const [project, setProject] = useState("");
+  const [mood, setMood] = useState("");
   const [filter, setFilter] = useState("all");
   const [day, setDay] = useState("");
   const [query, setQuery] = useState("");
@@ -47,6 +59,7 @@ export default function App() {
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState("");
   const [draftProject, setDraftProject] = useState("");
+  const [draftMood, setDraftMood] = useState("");
   const [reading, setReading] = useState(null);
   const [deleted, setDeleted] = useState(null);
   const [lastExport, setLastExport] = useState(readLastExport);
@@ -55,6 +68,8 @@ export default function App() {
   const [postcardOpen, setPostcardOpen] = useState(false);
   const [savingPostcard, setSavingPostcard] = useState(false);
   const [postcardSaved, setPostcardSaved] = useState(false);
+  const [savingCard, setSavingCard] = useState(false);
+  const [cardSaved, setCardSaved] = useState(false);
   const readerRef = useRef(null);
   const postcardRef = useRef(null);
   const fileRef = useRef(null);
@@ -63,6 +78,7 @@ export default function App() {
   const canRest =
     streak > 0 && !loggedToday && !usedRestThisMonth(restDays, today);
   const night = new Date().getHours() >= 20 || new Date().getHours() < 5;
+  const canNextMonth = monthKey(monthDate) < monthKey();
 
   const memories = useMemo(
     () => memoryCandidates(sorted, today),
@@ -134,8 +150,9 @@ export default function App() {
     const value = cleanText(text);
     if (!value) return;
 
-    add({ date, project: cleanProject(project), text: value });
+    add({ date, project: cleanProject(project), text: value, mood });
     setText("");
+    setMood("");
     setHop((count) => count + 1);
   }
 
@@ -143,16 +160,28 @@ export default function App() {
     setEditingId(entry.id);
     setDraft(entry.text);
     setDraftProject(entry.project ?? "");
+    setDraftMood(entry.mood ?? "");
   }
 
   function pickDay(key) {
     setDay((current) => (current === key ? "" : key));
   }
 
+  // Walking the calendar never moves into a month that has not happened yet.
+  // Leaving a month also drops a day filter that was picked inside it.
+  function changeMonth(delta) {
+    const next = shiftMonth(monthDate, delta);
+    if (monthKey(next) > monthKey()) return;
+    setMonthDate(next);
+    setMonthDirection(delta);
+    if (day && monthKey(fromKey(day)) !== monthKey(next)) setDay("");
+  }
+
   function cancelEdit() {
     setEditingId(null);
     setDraft("");
     setDraftProject("");
+    setDraftMood("");
   }
 
   function saveEdit(event) {
@@ -160,8 +189,12 @@ export default function App() {
     const value = cleanText(draft);
     if (!value || !editingId) return;
 
-    edit(editingId, { text: value, project: draftProject });
+    edit(editingId, { text: value, project: draftProject, mood: draftMood });
     cancelEdit();
+  }
+
+  function toggleBest(entry) {
+    edit(entry.id, { best: !entry.best });
   }
 
   // A delete is only final when the notice times out. Until then the entry is
@@ -242,6 +275,8 @@ export default function App() {
   }
 
   function openReader(entry) {
+    setSavingCard(false);
+    setCardSaved(false);
     setReading(entry);
   }
 
@@ -253,8 +288,24 @@ export default function App() {
   // drop it — unless another entry was opened in the meantime.
   function handleReaderClosed() {
     window.setTimeout(() => {
-      if (!readerRef.current?.open) setReading(null);
+      if (!readerRef.current?.open) {
+        setReading(null);
+        setCardSaved(false);
+      }
     }, 260);
+  }
+
+  async function saveQuoteCard() {
+    if (!reading) return;
+    setSavingCard(true);
+    try {
+      await downloadQuoteCard(reading);
+      setCardSaved(true);
+    } catch {
+      setCardSaved(false);
+    } finally {
+      setSavingCard(false);
+    }
   }
 
   function editFromReader() {
@@ -281,12 +332,17 @@ export default function App() {
           resting={restToday && !loggedToday}
           canRest={canRest}
           onRest={() => takeRest(today)}
+          mood={mood || todayMood}
         />
 
         <MonthCalendar
           month={month}
           selectedDay={day}
           onPickDay={pickDay}
+          onPrev={() => changeMonth(-1)}
+          onNext={() => changeMonth(1)}
+          canNext={canNextMonth}
+          direction={monthDirection}
         />
 
         <Composer
@@ -295,9 +351,11 @@ export default function App() {
           date={date}
           today={today}
           projects={projects}
+          mood={mood}
           onText={setText}
           onProject={setProject}
           onDate={setDate}
+          onMood={setMood}
           onSubmit={handleSubmit}
         />
 
@@ -342,12 +400,15 @@ export default function App() {
           editingId={editingId}
           draft={draft}
           draftProject={draftProject}
+          draftMood={draftMood}
           onStartEdit={startEdit}
           onDraft={setDraft}
           onDraftProject={setDraftProject}
+          onDraftMood={setDraftMood}
           onSaveEdit={saveEdit}
           onCancelEdit={cancelEdit}
           onDelete={deleteEntry}
+          onToggleBest={toggleBest}
           onOpenReader={openReader}
         />
 
@@ -372,6 +433,9 @@ export default function App() {
         onClose={closeReader}
         onClosed={handleReaderClosed}
         onEdit={editFromReader}
+        onSaveCard={saveQuoteCard}
+        savingCard={savingCard}
+        cardSaved={cardSaved}
       />
 
       <WeekPostcard

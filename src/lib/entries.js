@@ -2,6 +2,7 @@
 // No React and no JSX here.
 
 import { relativeDay } from "./dates";
+import { normalizeMood } from "./moods";
 
 export const STORAGE_KEY = "build-log.entries.v1";
 
@@ -104,27 +105,37 @@ export function buildLedger(entries, today) {
   };
 }
 
-export function createEntry({ date, project, text }) {
-  return {
+export function createEntry({ date, project, text, mood }) {
+  const entry = {
     id: crypto.randomUUID(),
     date,
     project: cleanProject(project),
     text,
     addedAt: Date.now(),
   };
+  if (normalizeMood(mood)) entry.mood = mood;
+  return entry;
 }
 
-export function applyEdit(entries, id, { text, project }) {
-  return entries.map((entry) =>
-    entry.id === id
-      ? {
-          ...entry,
-          text,
-          project: cleanProject(project),
-          editedAt: Date.now(),
-        }
-      : entry
-  );
+// Patches may touch only one thing: the star toggles without rewriting the
+// text, and an edit keeps the existing mood unless a new one is passed.
+export function applyEdit(entries, id, patch) {
+  return entries.map((entry) => {
+    if (entry.id !== id) return entry;
+    const next = { ...entry, editedAt: Date.now() };
+    if (patch.text !== undefined) next.text = patch.text;
+    if (patch.project !== undefined) next.project = cleanProject(patch.project);
+    if (patch.mood !== undefined) {
+      const mood = normalizeMood(patch.mood);
+      if (mood) next.mood = mood;
+      else delete next.mood;
+    }
+    if (patch.best !== undefined) {
+      if (patch.best) next.best = true;
+      else delete next.best;
+    }
+    return next;
+  });
 }
 
 export function dropEntry(entries, id) {

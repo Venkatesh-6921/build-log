@@ -2,12 +2,24 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
 import { fromKey, fullDate } from "../lib/dates";
+import { moodById } from "../lib/moods";
+import { MoodFace } from "./MoodFace";
 
 // A native <dialog>, so focus trap, Escape and focus return are free. The
 // fades only appear when there is something past that edge.
-export function ReaderDialog({ entry, dialogRef, onClose, onClosed, onEdit }) {
+export function ReaderDialog({
+  entry,
+  dialogRef,
+  onClose,
+  onClosed,
+  onEdit,
+  onSaveCard,
+  savingCard = false,
+  cardSaved = false,
+}) {
   const bodyRef = useRef(null);
   const [scroll, setScroll] = useState({ more: false, from: false });
+  const mood = moodById(entry?.mood);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -49,9 +61,21 @@ export function ReaderDialog({ entry, dialogRef, onClose, onClosed, onEdit }) {
       {entry ? (
         <div className="reader__card">
           <header className="reader__head">
-            <time className="reader__date" dateTime={entry.date}>
-              {fullDate.format(fromKey(entry.date))}
-            </time>
+            <div className="reader__meta">
+              <time className="reader__date" dateTime={entry.date}>
+                {fullDate.format(fromKey(entry.date))}
+              </time>
+              {mood ? (
+                <span
+                  className="reader__mood"
+                  data-mood={entry.mood}
+                  title={`Felt ${mood.label.toLowerCase()}`}
+                >
+                  <MoodFace mood={entry.mood} size={16} />
+                  {mood.label}
+                </span>
+              ) : null}
+            </div>
             <button
               className="reader__close"
               type="button"
@@ -74,6 +98,15 @@ export function ReaderDialog({ entry, dialogRef, onClose, onClosed, onEdit }) {
           </div>
 
           <footer className="reader__foot">
+            <button
+              className="reader__save"
+              type="button"
+              onClick={onSaveCard}
+              disabled={savingCard}
+              title="Save this entry as a square-ish quote card PNG"
+            >
+              {savingCard ? "Saving…" : cardSaved ? "Saved" : "Save card"}
+            </button>
             <button className="reader__edit" type="button" onClick={onEdit}>
               Edit entry
             </button>

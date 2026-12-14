@@ -1,5 +1,7 @@
 // Dates only. No React, no storage, no DOM.
 
+import { moodForDay } from "./moods";
+
 export const fullDate = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
@@ -34,6 +36,16 @@ export function fromKey(key) {
 
 export function todayKey() {
   return toKey(new Date());
+}
+
+// A month as a calendar key, e.g. "2026-12", and a safe way to step between
+// months without overflowing a year.
+export function monthKey(date = new Date()) {
+  return toKey(date).slice(0, 7);
+}
+
+export function shiftMonth(date, delta) {
+  return new Date(date.getFullYear(), date.getMonth() + delta, 1);
 }
 
 // Recency in words. "Fri 12 Dec" makes you do the arithmetic yourself.
@@ -118,7 +130,7 @@ export function streakText(streak) {
 export function monthShape(entries, now = new Date(), restDates = []) {
   const counts = countByDay(entries);
   const rest = new Set(restDates);
-  const today = toKey(now);
+  const today = todayKey();
   const year = now.getFullYear();
   const month = now.getMonth();
   const first = new Date(year, month, 1);
@@ -136,6 +148,7 @@ export function monthShape(entries, now = new Date(), restDates = []) {
       key,
       day,
       count: counts[key] ?? 0,
+      mood: moodForDay(entries, key),
       isRest: rest.has(key),
       isToday: key === today,
       isFuture: key > today,

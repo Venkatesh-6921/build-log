@@ -1,5 +1,6 @@
 import { streakText } from "../lib/dates";
 import { StreakMascot } from "./StreakMascot";
+import { StreakVine } from "./StreakVine";
 
 export function Masthead({
   dateLabel,
@@ -13,6 +14,7 @@ export function Masthead({
   resting,
   canRest,
   onRest,
+  mood,
 }) {
   return (
     <header className="masthead">
@@ -48,6 +50,7 @@ export function Masthead({
               Rest today
             </button>
           ) : null}
+          <StreakVine streak={streak} resting={resting} />
         </div>
       </div>
 
@@ -59,6 +62,7 @@ export function Masthead({
         crown={crown}
         sleepy={sleepy}
         resting={resting}
+        mood={mood}
       />
     </header>
   );
