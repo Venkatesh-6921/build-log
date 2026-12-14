@@ -75,6 +75,24 @@ export function computeStreak(dates) {
   return streak;
 }
 
+// The longest run in the whole log, not just the run that is still alive. Days
+// are compared as calendar days, so a clock change cannot break a streak.
+export function longestStreak(dates) {
+  const days = [...new Set(dates)].sort();
+  if (days.length === 0) return 0;
+
+  let longest = 1;
+  let run = 1;
+  for (let index = 1; index < days.length; index += 1) {
+    const gap = Math.round(
+      (fromKey(days[index]) - fromKey(days[index - 1])) / 86400000
+    );
+    run = gap === 1 ? run + 1 : 1;
+    if (run > longest) longest = run;
+  }
+  return longest;
+}
+
 export function streakText(streak) {
   if (streak === 0) return "No streak yet. One entry starts it.";
   if (streak === 1) return "1 day in a row.";

@@ -119,9 +119,29 @@ body {
 }
 
 .streak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.9rem;
   margin: 0.5rem 0 0;
   color: var(--muted);
   font-size: 0.92rem;
+}
+
+.streak p {
+  margin: 0;
+}
+
+.streak__longest {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.streak__longest strong {
+  color: var(--ink);
+  font-weight: 650;
 }
 
 .masthead__text > * {
@@ -256,14 +276,36 @@ body {
   position: relative;
   display: grid;
   place-items: center;
+  width: 100%;
   aspect-ratio: 1.18;
-  min-height: 34px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
   border-radius: 9px;
   background: #e6ebe8;
   color: var(--muted);
+  font-family: inherit;
   font-size: 0.76rem;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   transform-origin: center;
+  appearance: none;
+}
+
+.calendar__day.is-filled {
+  cursor: pointer;
+}
+
+.calendar__day.is-selected {
+  outline: 3px solid var(--accent-deep);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.calendar__day.is-selected.is-today {
+  outline: 3px solid var(--accent-deep);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.13), inset 0 0 0 2px var(--today);
 }
 
 .calendar__day.is-blank {
@@ -554,11 +596,164 @@ body {
   white-space: nowrap;
 }
 
+/* ------------------------------------------------------------------ day bar */
+
+.daybar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding: 0.45rem 0.65rem 0.45rem 0.85rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: rgb(217 230 224 / 0.5);
+  animation: rise-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.daybar__text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.daybar__text strong {
+  margin-left: 0.2rem;
+  color: var(--ink);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.daybar__clear {
+  flex: none;
+  min-height: 34px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--sheet);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.daybar__clear:hover {
+  border-color: var(--muted);
+  color: var(--ink);
+}
+
+.daybar + .search {
+  margin-top: 1rem;
+}
+
+/* ------------------------------------------------------------------ search */
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 46px;
+  margin-top: 1.7rem;
+  padding: 0 0.5rem 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--raised);
+  transition: border-color 180ms ease, background-color 180ms ease,
+    box-shadow 180ms ease;
+  animation: rise-in 560ms 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.search:focus-within {
+  border-color: var(--accent);
+  background: var(--sheet);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.search__icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.search.is-active .search__icon {
+  color: var(--accent);
+}
+
+.search__input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.search__input::placeholder {
+  color: #8c9a94;
+}
+
+.search__input::-webkit-search-cancel-button,
+.search__input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search__count {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.search__key {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.search__clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.search__clear:hover {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
 /* ------------------------------------------------------------------- thread */
 
 .log {
   margin-top: 2.1rem;
   animation: rise-in 560ms 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.search + .log {
+  margin-top: 1.35rem;
 }
 
 .entries {
@@ -1219,7 +1414,7 @@ body {
   }
 
   .calendar__day {
-    min-height: 30px;
+    min-height: 44px;
     border-radius: 7px;
     font-size: 0.72rem;
   }

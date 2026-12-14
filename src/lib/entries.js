@@ -55,6 +55,18 @@ export function entriesForProject(sorted, filter) {
   );
 }
 
+// Free text over what you wrote and what you called the project. Blank means
+// no narrowing, so the same function works for an empty search box.
+export function searchEntries(entries, query) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return entries;
+  return entries.filter(
+    (entry) =>
+      entry.text.toLowerCase().includes(needle) ||
+      (entry.project ?? "").toLowerCase().includes(needle)
+  );
+}
+
 // Every project's size and recency in one place: the answer to "what am I
 // working on" without reading the whole thread.
 export function buildLedger(entries, today) {

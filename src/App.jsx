@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-import { fullDate, todayKey } from "./lib/dates";
-import { cleanProject, cleanText, entriesForProject } from "./lib/entries";
+import { fromKey, fullDate, shortDate, todayKey } from "./lib/dates";
+import { cleanProject, cleanText, entriesForProject, searchEntries } from "./lib/entries";
 import {
   downloadText,
   exportText,
@@ -18,19 +18,22 @@ import { Masthead } from "./ui/Masthead";
 import { MonthCalendar } from "./ui/MonthCalendar";
 import { ProjectLedger } from "./ui/ProjectLedger";
 import { ReaderDialog } from "./ui/ReaderDialog";
+import { ThreadSearch } from "./ui/ThreadSearch";
 
 // The page itself holds only what is true of the whole screen: which project
 // is being read, which entry is being edited, and the last message shown.
 // Entries, dates and derived shapes come from hooks; rendering comes from ui/.
 export default function App() {
   const { entries, add, edit, remove, merge } = useEntries();
-  const { today, sorted, projects, ledger, month, streak, loggedToday } =
+  const { today, sorted, projects, ledger, month, streak, longest, loggedToday } =
     useLogShape(entries);
 
   const [text, setText] = useState("");
   const [date, setDate] = useState(todayKey);
   const [project, setProject] = useState("");
   const [filter, setFilter] = useState("all");
+  const [day, setDay] = useState("");
+  const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState("");
@@ -41,7 +44,22 @@ export default function App() {
   const readerRef = useRef(null);
   const fileRef = useRef(null);
 
-  const visible = entriesForProject(sorted, filter);
+  const inProject = entriesForProject(sorted, filter);
+  const visible = searchEntries(
+    day ? inProject.filter((entry) => entry.date === day) : inProject,
+    query
+  );
+  const dayLabel = day ? shortDate.format(fromKey(day)) : "";
+  const emptyMessage =
+    entries.length === 0
+      ? "Nothing logged yet. One sentence is enough to start."
+      : query.trim()
+        ? `Nothing here matches “${query.trim()}”.`
+        : day
+          ? filter === "all"
+            ? `Nothing on ${dayLabel}.`
+            : `Nothing under ${filter} on ${dayLabel}.`
+          : `Nothing under ${filter} yet.`;
 
   // A project can disappear when its last entry is deleted or retagged.
   useEffect(() => {
@@ -57,6 +75,18 @@ export default function App() {
   useEffect(() => {
     if (filter !== "all") setProject(filter);
   }, [filter]);
+
+  // A selected day can lose its last entry to a delete or a retag.
+  useEffect(() => {
+    if (!day) return;
+    if (!entries.some((entry) => entry.date === day)) setDay("");
+  }, [day, entries]);
+
+  // Picking a day pre-fills the composer date, so a new entry lands on the day
+  // you are reading instead of jumping back to today.
+  useEffect(() => {
+    if (day) setDate(day);
+  }, [day]);
 
   useEffect(() => {
     if (!notice) {
@@ -80,6 +110,10 @@ export default function App() {
     setEditingId(entry.id);
     setDraft(entry.text);
     setDraftProject(entry.project ?? "");
+  }
+
+  function pickDay(key) {
+    setDay((current) => (current === key ? "" : key));
   }
 
   function cancelEdit() {
@@ -173,10 +207,15 @@ export default function App() {
         <Masthead
           dateLabel={fullDate.format(new Date())}
           streak={streak}
+          longest={longest}
           loggedToday={loggedToday}
         />
 
-        <MonthCalendar month={month} />
+        <MonthCalendar
+          month={month}
+          selectedDay={day}
+          onPickDay={pickDay}
+        />
 
         <Composer
           text={text}
@@ -192,13 +231,26 @@ export default function App() {
 
         <ProjectLedger ledger={ledger} active={filter} onPick={setFilter} />
 
+        {day ? (
+          <div className="daybar">
+            <p className="daybar__text">
+              Reading <strong>{dayLabel}</strong>
+            </p>
+            <button
+              className="daybar__clear"
+              type="button"
+              onClick={() => setDay("")}
+            >
+              Whole month
+            </button>
+          </div>
+        ) : null}
+
+        <ThreadSearch query={query} found={visible.length} onQuery={setQuery} />
+
         <EntryThread
           entries={visible}
-          emptyMessage={
-            entries.length === 0
-              ? "Nothing logged yet. One sentence is enough to start."
-              : `Nothing under ${filter} yet.`
-          }
+          emptyMessage={emptyMessage}
           editingId={editingId}
           draft={draft}
           draftProject={draftProject}

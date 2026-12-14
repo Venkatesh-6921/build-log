@@ -7,6 +7,7 @@ import {
 } from "../lib/entries";
 import {
   computeStreak,
+  longestStreak,
   monthShape,
   todayKey,
 } from "../lib/dates";
@@ -24,10 +25,14 @@ export function useLogShape(entries) {
     () => computeStreak(entries.map((entry) => entry.date)),
     [entries]
   );
+  const longest = useMemo(
+    () => longestStreak(entries.map((entry) => entry.date)),
+    [entries]
+  );
   const loggedToday = useMemo(
     () => entries.some((entry) => entry.date === today),
     [entries, today]
   );
 
-  return { today, sorted, projects, ledger, month, streak, loggedToday };
+  return { today, sorted, projects, ledger, month, streak, longest, loggedToday };
 }
