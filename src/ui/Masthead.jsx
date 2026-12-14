@@ -1,7 +1,19 @@
 import { streakText } from "../lib/dates";
 import { StreakMascot } from "./StreakMascot";
 
-export function Masthead({ dateLabel, streak, longest, loggedToday }) {
+export function Masthead({
+  dateLabel,
+  streak,
+  longest,
+  loggedToday,
+  curious,
+  hop,
+  crown,
+  sleepy,
+  resting,
+  canRest,
+  onRest,
+}) {
   return (
     <header className="masthead">
       <div className="masthead__text">
@@ -11,7 +23,7 @@ export function Masthead({ dateLabel, streak, longest, loggedToday }) {
         </p>
         <h1>{dateLabel}</h1>
         <div className="streak">
-          <p className="streak__now" key={streak}>
+          <p className="streak__now" key={resting ? `${streak}-rest` : streak}>
             {streakText(streak)}
           </p>
           {longest > 0 ? (
@@ -23,10 +35,31 @@ export function Masthead({ dateLabel, streak, longest, loggedToday }) {
               Longest <strong>{longest}</strong> {longest === 1 ? "day" : "days"}
             </p>
           ) : null}
+          {resting ? (
+            <p className="streak__rest">Rest day. The run is safe.</p>
+          ) : null}
+          {canRest ? (
+            <button
+              className="streak__rest-action"
+              type="button"
+              onClick={onRest}
+              title="Use this month's rest day. Your run is safe and does not grow."
+            >
+              Rest today
+            </button>
+          ) : null}
         </div>
       </div>
 
-      <StreakMascot loggedToday={loggedToday} streak={streak} />
+      <StreakMascot
+        loggedToday={loggedToday}
+        streak={streak}
+        curious={curious}
+        hop={hop}
+        crown={crown}
+        sleepy={sleepy}
+        resting={resting}
+      />
     </header>
   );
 }

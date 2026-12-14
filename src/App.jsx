@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { fromKey, fullDate, shortDate, todayKey } from "./lib/dates";
 import { cleanProject, cleanText, entriesForProject, searchEntries } from "./lib/entries";
@@ -9,24 +9,33 @@ import {
   parseImport,
   readLastExport,
 } from "./lib/io";
+import { memoryCandidates, monthsAgoLabel } from "./lib/memories";
+import { buildWeekCard } from "./lib/postcard";
+import { downloadPostcard } from "./lib/postcardPng";
+import { isRestDay, usedRestThisMonth } from "./lib/rest";
 import { useEntries } from "./hooks/useEntries";
 import { useLogShape } from "./hooks/useLogShape";
+import { useRestDays } from "./hooks/useRestDays";
 import { Composer } from "./ui/Composer";
 import { EntryThread } from "./ui/EntryThread";
 import { Footer } from "./ui/Footer";
 import { Masthead } from "./ui/Masthead";
 import { MonthCalendar } from "./ui/MonthCalendar";
+import { OnThisDay } from "./ui/OnThisDay";
 import { ProjectLedger } from "./ui/ProjectLedger";
 import { ReaderDialog } from "./ui/ReaderDialog";
+import { StickerShelf } from "./ui/StickerShelf";
 import { ThreadSearch } from "./ui/ThreadSearch";
+import { WeekPostcard } from "./ui/WeekPostcard";
 
 // The page itself holds only what is true of the whole screen: which project
 // is being read, which entry is being edited, and the last message shown.
 // Entries, dates and derived shapes come from hooks; rendering comes from ui/.
 export default function App() {
   const { entries, add, edit, remove, merge } = useEntries();
+  const { restDays, takeRest } = useRestDays();
   const { today, sorted, projects, ledger, month, streak, longest, loggedToday } =
-    useLogShape(entries);
+    useLogShape(entries, restDays);
 
   const [text, setText] = useState("");
   const [date, setDate] = useState(todayKey);
@@ -41,8 +50,31 @@ export default function App() {
   const [reading, setReading] = useState(null);
   const [deleted, setDeleted] = useState(null);
   const [lastExport, setLastExport] = useState(readLastExport);
+  const [hop, setHop] = useState(0);
+  const [memoryIndex, setMemoryIndex] = useState(0);
+  const [postcardOpen, setPostcardOpen] = useState(false);
+  const [savingPostcard, setSavingPostcard] = useState(false);
+  const [postcardSaved, setPostcardSaved] = useState(false);
   const readerRef = useRef(null);
+  const postcardRef = useRef(null);
   const fileRef = useRef(null);
+
+  const restToday = isRestDay(restDays, today);
+  const canRest =
+    streak > 0 && !loggedToday && !usedRestThisMonth(restDays, today);
+  const night = new Date().getHours() >= 20 || new Date().getHours() < 5;
+
+  const memories = useMemo(
+    () => memoryCandidates(sorted, today),
+    [sorted, today]
+  );
+  const memory = memories.length
+    ? memories[memoryIndex % memories.length]
+    : null;
+  const weekCard = useMemo(
+    () => buildWeekCard(sorted, today, restDays),
+    [sorted, today, restDays]
+  );
 
   const inProject = entriesForProject(sorted, filter);
   const visible = searchEntries(
@@ -104,6 +136,7 @@ export default function App() {
 
     add({ date, project: cleanProject(project), text: value });
     setText("");
+    setHop((count) => count + 1);
   }
 
   function startEdit(entry) {
@@ -151,6 +184,38 @@ export default function App() {
   function exportEntries() {
     downloadText(exportText(entries), `build-log-${todayKey()}.json`);
     setLastExport(markExported(today));
+  }
+
+  function shuffleMemory() {
+    if (memories.length < 2) return;
+    setMemoryIndex((index) => (index + 1) % memories.length);
+  }
+
+  function openPostcard() {
+    setPostcardSaved(false);
+    setPostcardOpen(true);
+  }
+
+  function closePostcard() {
+    postcardRef.current?.close();
+  }
+
+  function handlePostcardClosed() {
+    setPostcardOpen(false);
+    setPostcardSaved(false);
+  }
+
+  async function savePostcard() {
+    if (!weekCard) return;
+    setSavingPostcard(true);
+    try {
+      await downloadPostcard(weekCard);
+      setPostcardSaved(true);
+    } catch {
+      setPostcardSaved(false);
+    } finally {
+      setSavingPostcard(false);
+    }
   }
 
   async function importEntries(event) {
@@ -209,6 +274,13 @@ export default function App() {
           streak={streak}
           longest={longest}
           loggedToday={loggedToday}
+          curious={text.trim().length > 0}
+          hop={hop}
+          crown={streak >= 7}
+          sleepy={night}
+          resting={restToday && !loggedToday}
+          canRest={canRest}
+          onRest={() => takeRest(today)}
         />
 
         <MonthCalendar
@@ -229,6 +301,13 @@ export default function App() {
           onSubmit={handleSubmit}
         />
 
+        <StickerShelf
+          entries={entries}
+          longest={longest}
+          projectCount={projects.length}
+          lastExport={lastExport}
+        />
+
         <ProjectLedger ledger={ledger} active={filter} onPick={setFilter} />
 
         {day ? (
@@ -247,6 +326,15 @@ export default function App() {
         ) : null}
 
         <ThreadSearch query={query} found={visible.length} onQuery={setQuery} />
+
+        {memory && !query.trim() && !day && filter === "all" ? (
+          <OnThisDay
+            entry={memory}
+            label={monthsAgoLabel(memory.date, today)}
+            canShuffle={memories.length > 1}
+            onShuffle={shuffleMemory}
+          />
+        ) : null}
 
         <EntryThread
           entries={visible}
@@ -270,6 +358,8 @@ export default function App() {
           onUndo={undoDelete}
           lastExport={lastExport}
           today={today}
+          canPostcard={weekCard.entries > 0}
+          onPostcard={openPostcard}
           fileRef={fileRef}
           onImport={importEntries}
           onExport={exportEntries}
@@ -282,6 +372,16 @@ export default function App() {
         onClose={closeReader}
         onClosed={handleReaderClosed}
         onEdit={editFromReader}
+      />
+
+      <WeekPostcard
+        card={postcardOpen ? weekCard : null}
+        dialogRef={postcardRef}
+        saving={savingPostcard}
+        saved={postcardSaved}
+        onSave={savePostcard}
+        onClose={closePostcard}
+        onClosed={handlePostcardClosed}
       />
     </div>
   );

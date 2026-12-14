@@ -10,6 +10,8 @@ export function Footer({
   onUndo,
   lastExport,
   today,
+  canPostcard,
+  onPostcard,
   fileRef,
   onImport,
   onExport,
@@ -54,6 +56,15 @@ export function Footer({
           >
             Export JSON
           </button>
+          {canPostcard ? (
+            <button
+              className="foot__action foot__action--postcard"
+              type="button"
+              onClick={onPostcard}
+            >
+              Week postcard
+            </button>
+          ) : null}
         </div>
       </div>
 

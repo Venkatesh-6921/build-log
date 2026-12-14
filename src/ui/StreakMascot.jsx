@@ -1,10 +1,11 @@
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 // Two animals, one rig: same canvas, same head anchor, same notebook. The
 // panda holds today's page; the red panda is still waiting for one.
 // Idle motion lives in styles.css so it can respect prefers-reduced-motion.
 
-function Panda() {
+function Panda({ crown = false }) {
   return (
     <svg
       className="mascot__art"
@@ -66,11 +67,32 @@ function Panda() {
           <rect x="117" y="16" width="7" height="5" rx="2" fill="#E8B04B" />
         </g>
 
+        <g className="mascot__blanket">
+          <path d="M48 114q36-13 72 0v24q-36 14-72 0Z" fill="#DCE7E1" />
+          <path
+            d="M48 114q36-13 72 0"
+            stroke="#B9CEC4"
+            strokeWidth="2"
+            fill="none"
+          />
+          <path
+            d="M48 123q36-12 72 0M62 117v22M84 111v30M106 117v22"
+            stroke="#A8C4B7"
+            strokeWidth="2"
+            strokeLinecap="round"
+            fill="none"
+          />
+        </g>
+
         <g className="mascot__head">
-          <circle cx="45" cy="50" r="15" fill="#1E2925" />
-          <circle cx="123" cy="50" r="15" fill="#1E2925" />
-          <circle cx="45" cy="50" r="6.5" fill="#3B4A43" />
-          <circle cx="123" cy="50" r="6.5" fill="#3B4A43" />
+          <g className="mascot__ear mascot__ear--left">
+            <circle cx="45" cy="50" r="15" fill="#1E2925" />
+            <circle cx="45" cy="50" r="6.5" fill="#3B4A43" />
+          </g>
+          <g className="mascot__ear mascot__ear--right">
+            <circle cx="123" cy="50" r="15" fill="#1E2925" />
+            <circle cx="123" cy="50" r="6.5" fill="#3B4A43" />
+          </g>
 
           <ellipse cx="84" cy="82" rx="42" ry="37" fill="#F7F3EA" />
           <ellipse cx="96" cy="94" rx="27" ry="23" fill="#EDE5D8" />
@@ -101,6 +123,17 @@ function Panda() {
             <circle cx="103.2" cy="80.6" r="1.2" fill="#FFFFFF" />
           </g>
 
+          <g
+            className="mascot__lids"
+            stroke="#F7F3EA"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            fill="none"
+          >
+            <path d="M60 80q5 5 10 0" />
+            <path d="M98 80q5 5 10 0" />
+          </g>
+
           <path d="M80 95q4-3 8 0-4 6-8 0Z" fill="#1E2925" />
           <path
             d="M84 100q-4 5-8 1M84 100q4 5 8 1"
@@ -112,6 +145,29 @@ function Panda() {
           <ellipse cx="50" cy="97" rx="6.5" ry="4.2" fill="#E9B4A8" opacity="0.55" />
           <ellipse cx="118" cy="97" rx="6.5" ry="4.2" fill="#E9B4A8" opacity="0.55" />
         </g>
+
+        {crown ? (
+          <g transform="rotate(-4 84 40)" aria-hidden="true">
+            <g className="mascot__crown">
+              <g transform="translate(60 18) scale(0.75)">
+                <path
+                  d="M5 30 11 9l13 11L32 3l8 17 13-11 6 21Z"
+                  fill="#E8B04B"
+                  stroke="#B8862F"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M5 30h54v6H5Z"
+                  fill="#D9A23C"
+                  stroke="#B8862F"
+                  strokeWidth="2"
+                />
+                <circle cx="32" cy="13" r="2.6" fill="#F7E6BF" />
+              </g>
+            </g>
+          </g>
+        ) : null}
 
         <g className="mascot__fx">
           <path
@@ -126,7 +182,7 @@ function Panda() {
   );
 }
 
-function RedPanda() {
+function RedPanda({ crown = false }) {
   return (
     <svg
       className="mascot__art"
@@ -210,11 +266,32 @@ function RedPanda() {
           <circle cx="103" cy="132" r="7" fill="#F5EADB" />
         </g>
 
+        <g className="mascot__blanket">
+          <path d="M48 114q36-13 72 0v24q-36 14-72 0Z" fill="#DCE7E1" />
+          <path
+            d="M48 114q36-13 72 0"
+            stroke="#B9CEC4"
+            strokeWidth="2"
+            fill="none"
+          />
+          <path
+            d="M48 123q36-12 72 0M62 117v22M84 111v30M106 117v22"
+            stroke="#A8C4B7"
+            strokeWidth="2"
+            strokeLinecap="round"
+            fill="none"
+          />
+        </g>
+
         <g className="mascot__head">
-          <path d="M47 62l6-27 19 12z" fill="#C4703F" />
-          <path d="M121 62l-6-27-19 12z" fill="#C4703F" />
-          <path d="M52 58l3.6-16 10.4 7z" fill="#F5EADB" />
-          <path d="M116 58l-3.6-16-10.4 7z" fill="#F5EADB" />
+          <g className="mascot__ear mascot__ear--left">
+            <path d="M47 62l6-27 19 12z" fill="#C4703F" />
+            <path d="M52 58l3.6-16 10.4 7z" fill="#F5EADB" />
+          </g>
+          <g className="mascot__ear mascot__ear--right">
+            <path d="M121 62l-6-27-19 12z" fill="#C4703F" />
+            <path d="M116 58l-3.6-16-10.4 7z" fill="#F5EADB" />
+          </g>
 
           <ellipse cx="84" cy="82" rx="38" ry="34" fill="#C4703F" />
           <path d="M46 84l10-8-12 18z" fill="#F5EADB" opacity="0.8" />
@@ -230,6 +307,17 @@ function RedPanda() {
             <circle cx="99.2" cy="75.8" r="1.1" fill="#FFFFFF" />
           </g>
 
+          <g
+            className="mascot__lids"
+            stroke="#1E2925"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            fill="none"
+          >
+            <path d="M65 76q5 5 10 0" />
+            <path d="M93 76q5 5 10 0" />
+          </g>
+
           <ellipse cx="84" cy="92" rx="15.5" ry="11" fill="#F5EADB" />
           <path d="M81 89q3-2.4 6 0-3 4.6-6 0Z" fill="#1E2925" />
           <path
@@ -243,6 +331,29 @@ function RedPanda() {
           <ellipse cx="110" cy="88" rx="5.5" ry="3.6" fill="#E9B4A8" opacity="0.45" />
         </g>
 
+        {crown ? (
+          <g transform="rotate(-4 84 43)" aria-hidden="true">
+            <g className="mascot__crown">
+              <g transform="translate(60 21) scale(0.75)">
+                <path
+                  d="M5 30 11 9l13 11L32 3l8 17 13-11 6 21Z"
+                  fill="#E8B04B"
+                  stroke="#B8862F"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M5 30h54v6H5Z"
+                  fill="#D9A23C"
+                  stroke="#B8862F"
+                  strokeWidth="2"
+                />
+                <circle cx="32" cy="13" r="2.6" fill="#F7E6BF" />
+              </g>
+            </g>
+          </g>
+        ) : null}
+
         <g className="mascot__fx" fill="#9AA8A1">
           <circle cx="130" cy="34" r="2.2" />
           <circle cx="139" cy="29" r="2.2" />
@@ -253,14 +364,46 @@ function RedPanda() {
   );
 }
 
-export function StreakMascot({ loggedToday, streak }) {
+export function StreakMascot({
+  loggedToday,
+  streak,
+  curious = false,
+  hop = 0,
+  crown = false,
+  sleepy = false,
+  resting = false,
+}) {
   const reduce = useReducedMotion();
+  const [hopping, setHopping] = useState(false);
+
+  // A save is a small event, not a state: hop once, then settle back down.
+  useEffect(() => {
+    if (!hop || reduce) return;
+    setHopping(true);
+    const id = window.setTimeout(() => setHopping(false), 700);
+    return () => window.clearTimeout(id);
+  }, [hop, reduce]);
+
+  const drowsy = sleepy || resting;
+  const days = `${streak} day${streak === 1 ? "" : "s"}`;
+  const status =
+    resting && !loggedToday
+      ? `Rest day. ${days} in a row kept safe.`
+      : loggedToday
+        ? `Today is logged. ${days} in a row.${
+            crown ? " A paper crown for seven days." : ""
+          }`
+        : "Nothing logged today yet.";
 
   return (
     <div
-      className="mascot"
+      className={hopping ? "mascot is-hopping" : "mascot"}
       data-state={loggedToday ? "logged" : "open"}
       data-animal={loggedToday ? "panda" : "red-panda"}
+      data-curious={curious ? "true" : "false"}
+      data-crown={crown ? "true" : "false"}
+      data-sleepy={drowsy ? "true" : "false"}
+      data-resting={resting ? "true" : "false"}
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -271,14 +414,19 @@ export function StreakMascot({ loggedToday, streak }) {
           exit={reduce ? {} : { opacity: 0, scale: 0.92, y: -4 }}
           transition={{ type: "spring", stiffness: 300, damping: 24 }}
         >
-          {loggedToday ? <Panda /> : <RedPanda />}
+          {loggedToday ? <Panda crown={crown} /> : <RedPanda crown={crown} />}
         </motion.div>
       </AnimatePresence>
 
+      {drowsy ? (
+        <span className="mascot__zzz" aria-hidden="true">
+          <span>z</span>
+          <span>z</span>
+        </span>
+      ) : null}
+
       <p className="sr-only" role="status">
-        {loggedToday
-          ? `Today is logged. ${streak} day streak.`
-          : "Nothing logged today yet."}
+        {status}
       </p>
     </div>
   );

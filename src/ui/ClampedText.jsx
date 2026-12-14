@@ -10,13 +10,26 @@ export function ClampedText({ text, onOpen }) {
     const element = textRef.current;
     if (!element) return;
 
-    const measure = () =>
+    const measure = () => {
+      if (element.clientHeight === 0) return;
       setClipped(element.scrollHeight - element.clientHeight > 1);
+    };
 
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    return () => observer.disconnect();
+
+    // A font that swaps in after first paint can change how many lines the
+    // text needs without changing the clamped box, so observe it once more.
+    let cancelled = false;
+    document.fonts?.ready.then(() => {
+      if (!cancelled) measure();
+    });
+
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
   }, [text]);
 
   return (

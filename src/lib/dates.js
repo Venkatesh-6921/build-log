@@ -59,36 +59,49 @@ export function countByDay(entries) {
   }, {});
 }
 
-export function computeStreak(dates) {
+// A rest day is a bridge, not a brick: the run steps over it without growing.
+// Without one the old behaviour holds — a missing day ends the run.
+export function computeStreak(dates, restDates = []) {
   const logged = new Set(dates);
+  const rest = new Set(restDates);
   const cursor = new Date();
 
-  if (!logged.has(toKey(cursor))) {
+  if (!logged.has(toKey(cursor)) && !rest.has(toKey(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
   }
 
   let streak = 0;
-  while (logged.has(toKey(cursor))) {
-    streak += 1;
+  while (true) {
+    const key = toKey(cursor);
+    if (logged.has(key)) streak += 1;
+    else if (!rest.has(key)) break;
     cursor.setDate(cursor.getDate() - 1);
   }
   return streak;
 }
 
 // The longest run in the whole log, not just the run that is still alive. Days
-// are compared as calendar days, so a clock change cannot break a streak.
-export function longestStreak(dates) {
-  const days = [...new Set(dates)].sort();
+// are compared as calendar days, so a clock change cannot break a streak. Rest
+// days may bridge a gap but never add a day to the total.
+export function longestStreak(dates, restDates = []) {
+  const rest = new Set(restDates);
+  const days = [...new Set([...dates, ...restDates])].sort();
   if (days.length === 0) return 0;
 
-  let longest = 1;
-  let run = 1;
-  for (let index = 1; index < days.length; index += 1) {
-    const gap = Math.round(
-      (fromKey(days[index]) - fromKey(days[index - 1])) / 86400000
-    );
-    run = gap === 1 ? run + 1 : 1;
+  let longest = 0;
+  let run = 0;
+  let previous = null;
+
+  for (const day of days) {
+    if (previous) {
+      const gap = Math.round(
+        (fromKey(day) - fromKey(previous)) / 86400000
+      );
+      if (gap !== 1) run = 0;
+    }
+    if (!rest.has(day)) run += 1;
     if (run > longest) longest = run;
+    previous = day;
   }
   return longest;
 }
@@ -100,9 +113,11 @@ export function streakText(streak) {
 }
 
 // Every day of the current month, padded to the first Monday, with the count
-// of entries on it. Pure: pass the entries, get the grid.
-export function monthShape(entries, now = new Date()) {
+// of entries on it and whether it was taken as a rest day. Pure: pass the
+// entries, get the grid.
+export function monthShape(entries, now = new Date(), restDates = []) {
   const counts = countByDay(entries);
+  const rest = new Set(restDates);
   const today = toKey(now);
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -121,6 +136,7 @@ export function monthShape(entries, now = new Date()) {
       key,
       day,
       count: counts[key] ?? 0,
+      isRest: rest.has(key),
       isToday: key === today,
       isFuture: key > today,
     });

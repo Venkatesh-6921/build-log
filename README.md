@@ -1,6 +1,6 @@
 # Build log
 
-A quiet daily record of what you made. One line a day, a streak with a small animal mascot, the month as a calendar, and project tags so you can read one thread at a time.
+A quiet daily record of what you made. One line a day, a streak with a small animal mascot that has moods, the month as a calendar, a shelf of milestone stickers, a memory from the same day in an earlier month, and project tags so you can read one thread at a time. At the end of a week, turn it into a postcard.
 
 Live: **https://venkatesh-6921.github.io/build-log/**
 
@@ -20,6 +20,11 @@ Open http://localhost:5173.
 - **Search** above the entries looks through what you wrote and the project names. `/` jumps to the box from anywhere; Escape clears the words first, then leaves the box. Search and a project filter combine.
 - The calendar shows the current month. A filled tile is a day you wrote something; a darker tile means more than one entry. Today wears a gold ring. Hover a tile to see its date and count. Pick a filled tile to read only that day; **Whole month** puts the thread back, and the composer follows the day you are reading.
 - The streak lives beside a small mascot. Log today and the panda takes over the page; before that, a red panda waits with a blank card. The animal moves gently while you read. Under the date, the current run sits beside your longest run.
+- The panda has moods. Its ears lift while there is something in the composer, it hops once when you save, it wears a paper crown once the current run reaches seven days, and after 8pm (or before 5am) it closes its eyes and lets two small z's float up.
+- **Sticker shelf** under the composer holds five milestones: first mark, seven days, three projects, a backup, and a night-owl save. Earned stickers keep their colour; locked ones show the hint and the shelf names the next one.
+- **On this day** shows what you wrote on the same date a month or more ago, above the thread. The shuffle button walks through older memories. It steps aside while a search, a project filter or a picked day is active.
+- A streak can take one **rest day** a month. **Rest today** appears only when a run is at risk and this month has no rest day yet; the panda gets a blanket, the calendar folds that tile's corner, and the run is kept without growing by a day.
+- **Week postcard** in the footer reviews the last seven days ending today: days written, entries, projects, one line from the week, and the seven tiles. **Save PNG** draws a 1080×1350 card with a dashed panda stamp and downloads it.
 - The calendar and the streak always count the whole habit, not the filtered view. Filtering changes what you read, not how well you are doing.
 - Change the date to log a past day; future dates are blocked.
 - An entry longer than three lines is cut to three, with **Read the rest** under it. That opens the whole entry in a card on the same page; the card scrolls when the text is taller than the screen. Escape, the close button, or a click outside puts you back where you were.
@@ -32,8 +37,8 @@ Open http://localhost:5173.
 
 UI and behaviour are kept apart so either can change without the other:
 
-- `src/lib/` — pure functions, no React and no DOM: dates and streak, month shape, entries and storage, import/export.
-- `src/hooks/` — React state only: `useEntries` owns the list and persistence; `useLogShape` memoises every derived shape.
+- `src/lib/` — pure functions, no React and no DOM: dates and streak (including rest-day bridges), month shape, entries and storage, import/export, rest days, stickers, memories, the week card and its canvas PNG.
+- `src/hooks/` — React state only: `useEntries` owns the list and persistence; `useRestDays` owns the monthly rest day; `useLogShape` memoises every derived shape.
 - `src/ui/` — presentational components. They take props and callbacks and never read storage. `App.jsx` wires the three layers together.
 
 ## Deploy
@@ -52,7 +57,8 @@ The `base` path in `vite.config.js` is what makes the built assets resolve under
 - Motion for entry, calendar and mascot transitions
 - Lucide for the small icons
 - `vite-plugin-pwa` (Workbox) for the manifest, install icons and offline shell
-- Two hand-drawn SVG animals on one 168×168 rig (`src/ui/StreakMascot.jsx`)
+- Two hand-drawn SVG animals on one 168×168 rig (`src/ui/StreakMascot.jsx`), with ear, eyelid, blanket and crown layers
+- The week postcard's PNG is drawn on a canvas by hand, so there is no image library
 - Fontsource: Schibsted Grotesk for the interface, Literata for what you write
 
 ## Data
@@ -71,4 +77,10 @@ Everything lives in `localStorage` under `build-log.entries.v1`:
 ]
 ```
 
-An edited entry also gets `"editedAt"`. `project` is optional and may be empty. Clearing site data deletes the log, so export before you do. There is no account and no network request.
+An edited entry also gets `"editedAt"`. `project` is optional and may be empty. Rest days live under `build-log.rest.v1` as a list of day keys, one per calendar month:
+
+```json
+["2026-12-14"]
+```
+
+Clearing site data deletes the log and the rest days, so export before you do. There is no account and no network request.

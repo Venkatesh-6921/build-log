@@ -42,6 +42,7 @@ export function MonthCalendar({ month, selectedDay, onPickDay }) {
             "calendar__day",
             cell.count > 0 ? "is-filled" : "",
             cell.count > 1 ? "is-heavy" : "",
+            cell.isRest ? "is-rest" : "",
             cell.isToday ? "is-today" : "",
             cell.isFuture ? "is-future" : "",
             cell.key === selectedDay ? "is-selected" : "",
@@ -60,7 +61,7 @@ export function MonthCalendar({ month, selectedDay, onPickDay }) {
 
           const title = `${shortDate.format(fromKey(cell.key))}: ${
             cell.count > 0 ? `${cell.count} logged` : "no entry"
-          }`;
+          }${cell.isRest ? ", rest day" : ""}`;
 
           if (cell.count === 0 || cell.isFuture) {
             return (
@@ -86,7 +87,7 @@ export function MonthCalendar({ month, selectedDay, onPickDay }) {
               title={title}
               aria-label={`${shortDate.format(fromKey(cell.key))}, ${
                 cell.count === 1 ? "1 entry" : `${cell.count} entries`
-              }`}
+              }${cell.isRest ? ", rest day" : ""}`}
               aria-pressed={cell.key === selectedDay}
               onClick={() => onPickDay(cell.key)}
               whileHover={reduce ? undefined : { y: -2 }}
