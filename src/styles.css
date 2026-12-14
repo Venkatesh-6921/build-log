@@ -167,7 +167,8 @@ body {
   margin-top: 0.9rem;
 }
 
-.composer__day input {
+.composer__day input,
+.composer__project input {
   min-height: 44px;
   padding: 0 0.5rem;
   border: 0;
@@ -176,11 +177,24 @@ body {
   color: var(--muted);
   font: inherit;
   font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
   transition: background-color 150ms ease;
 }
 
-.composer__day input:hover {
+.composer__day input {
+  font-variant-numeric: tabular-nums;
+}
+
+.composer__project input {
+  width: 11ch;
+}
+
+.composer__project input::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.composer__day input:hover,
+.composer__project input:hover {
   background: var(--raised);
 }
 
@@ -194,6 +208,7 @@ body {
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 180ms ease, opacity 180ms ease,
     transform 120ms ease;
@@ -212,6 +227,42 @@ body {
   color: var(--muted);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   cursor: default;
+}
+
+/* Project filters — plain words with an ink underline, never chips */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.15rem;
+  margin-top: 2rem;
+}
+
+.filters__item {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.filters__item:hover {
+  color: var(--ink);
+}
+
+.filters__item.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.filters + .log {
+  margin-top: 1.6rem;
 }
 
 /* Entries, on one thread */
@@ -288,11 +339,25 @@ body {
   margin-bottom: 0.3rem;
 }
 
+.entry__meta {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.8rem;
+  min-width: 0;
+}
+
 .entry__date {
   color: var(--muted);
   font-size: 0.78rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+.entry__project {
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 500;
 }
 
 .entry__text {
@@ -356,6 +421,31 @@ body {
 }
 
 .entry__edit textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.entry__edit-project input {
+  width: 100%;
+  max-width: 24ch;
+  padding: 0.35rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  transition: border-color 180ms ease;
+}
+
+.entry__edit-project input::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.entry__edit-project input:focus {
   outline: none;
   border-color: var(--accent);
 }
@@ -448,11 +538,6 @@ body {
 
 /* Footer */
 .foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
   margin-top: 3.5rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--line);
@@ -460,11 +545,24 @@ body {
   font-size: 0.78rem;
 }
 
+.foot__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
 .foot p {
   margin: 0;
 }
 
-.foot__export {
+.foot__actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.foot__action {
   min-height: 40px;
   padding: 0 0.9rem;
   border: 1px solid var(--line-strong);
@@ -478,14 +576,20 @@ body {
   transition: color 150ms ease, border-color 150ms ease, opacity 150ms ease;
 }
 
-.foot__export:hover:not(:disabled) {
+.foot__action:hover:not(:disabled) {
   color: var(--ink);
   border-color: var(--muted);
 }
 
-.foot__export:disabled {
+.foot__action:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.foot__notice {
+  margin: 0.9rem 0 0;
+  color: var(--accent);
+  font-size: 0.78rem;
 }
 
 /* Reader card — the whole text of a long entry */
@@ -675,7 +779,12 @@ body {
   }
 
   .composer__actions {
+    flex-wrap: wrap;
     justify-content: space-between;
+  }
+
+  .composer__save {
+    margin-left: auto;
   }
 
   .composer__save {

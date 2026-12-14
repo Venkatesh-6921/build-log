@@ -74,6 +74,10 @@ function cleanText(value) {
     .trim();
 }
 
+function cleanProject(value) {
+  return value.replace(/\s+/g, " ").trim();
+}
+
 // Entry text is clamped to three lines. The button only exists when the text
 // really overflows, so a short entry never grows a pointless control.
 function ClampedText({ text, onOpen }) {
@@ -117,11 +121,16 @@ export default function App() {
   const [entries, setEntries] = useState(loadEntries);
   const [text, setText] = useState("");
   const [date, setDate] = useState(() => toKey(new Date()));
+  const [project, setProject] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [notice, setNotice] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState("");
+  const [draftProject, setDraftProject] = useState("");
   const [reading, setReading] = useState(null);
   const readerRef = useRef(null);
   const readerBodyRef = useRef(null);
+  const fileRef = useRef(null);
   const [scrollState, setScrollState] = useState({ more: false, from: false });
 
   useEffect(() => {
@@ -158,6 +167,50 @@ export default function App() {
     [entries]
   );
 
+  // One entry per spelling. The first way a project was typed wins, so
+  // "Jobs-in" does not become a second project next to "jobs-in".
+  const projects = useMemo(() => {
+    const seen = new Map();
+    entries.forEach((entry) => {
+      if (!entry.project) return;
+      const key = entry.project.toLowerCase();
+      if (!seen.has(key)) seen.set(key, entry.project);
+    });
+    return [...seen.values()].sort((a, b) => a.localeCompare(b));
+  }, [entries]);
+
+  const visible = useMemo(
+    () =>
+      filter === "all"
+        ? sorted
+        : sorted.filter(
+            (entry) =>
+              (entry.project ?? "").toLowerCase() === filter.toLowerCase()
+          ),
+    [sorted, filter]
+  );
+
+  // A project can disappear when its last entry is deleted or retagged.
+  useEffect(() => {
+    if (filter === "all") return;
+    const stillThere = projects.some(
+      (name) => name.toLowerCase() === filter.toLowerCase()
+    );
+    if (!stillThere) setFilter("all");
+  }, [filter, projects]);
+
+  // Filtering to a project pre-fills the composer, so a new entry lands in the
+  // list you are looking at instead of vanishing from it.
+  useEffect(() => {
+    if (filter !== "all") setProject(filter);
+  }, [filter]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(""), 5000);
+    return () => window.clearTimeout(id);
+  }, [notice]);
+
   const days = useMemo(() => {
     const today = new Date();
     const counts = countByDay(entries);
@@ -189,6 +242,7 @@ export default function App() {
       {
         id: crypto.randomUUID(),
         date,
+        project: cleanProject(project),
         text: value,
         addedAt: Date.now(),
       },
@@ -204,11 +258,13 @@ export default function App() {
   function startEdit(entry) {
     setEditingId(entry.id);
     setDraft(entry.text);
+    setDraftProject(entry.project ?? "");
   }
 
   function cancelEdit() {
     setEditingId(null);
     setDraft("");
+    setDraftProject("");
   }
 
   function saveEdit(event) {
@@ -219,7 +275,12 @@ export default function App() {
     setEntries((previous) =>
       previous.map((entry) =>
         entry.id === editingId
-          ? { ...entry, text: value, editedAt: Date.now() }
+          ? {
+              ...entry,
+              text: value,
+              project: cleanProject(draftProject),
+              editedAt: Date.now(),
+            }
           : entry
       )
     );
@@ -239,6 +300,58 @@ export default function App() {
     link.download = `build-log-${toKey(new Date())}.json`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  // Import merges. It never replaces what is already here, and it skips any id
+  // it already knows, so importing the same file twice adds nothing.
+  async function importEntries(event) {
+    const input = event.target;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!Array.isArray(parsed)) throw new Error("not a list");
+
+      const known = new Set(entries.map((entry) => entry.id));
+      const incoming = [];
+
+      for (const item of parsed) {
+        if (!item || typeof item.text !== "string" || !item.text.trim()) continue;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(item.date ?? "")) continue;
+
+        const id =
+          typeof item.id === "string" && item.id
+            ? item.id
+            : crypto.randomUUID();
+        if (known.has(id)) continue;
+        known.add(id);
+
+        incoming.push({
+          id,
+          date: item.date,
+          project:
+            typeof item.project === "string"
+              ? cleanProject(item.project)
+              : "",
+          text: item.text,
+          addedAt: Number(item.addedAt) || Date.now(),
+        });
+      }
+
+      if (incoming.length === 0) {
+        setNotice("Nothing new in that file. Everything in it is already here.");
+        return;
+      }
+
+      setEntries((previous) => [...previous, ...incoming]);
+      setNotice(
+        `Added ${incoming.length} ${incoming.length === 1 ? "entry" : "entries"}.`
+      );
+    } catch {
+      setNotice("That file isn't a Build log export.");
+    }
   }
 
   function openReader(entry) {
@@ -335,6 +448,17 @@ export default function App() {
             />
           </label>
           <div className="composer__actions">
+            <label className="composer__project">
+              <span className="sr-only">Project</span>
+              <input
+                type="text"
+                value={project}
+                list="project-names"
+                placeholder="project"
+                autoComplete="off"
+                onChange={(event) => setProject(event.target.value)}
+              />
+            </label>
             <label className="composer__day">
               <span className="sr-only">Day</span>
               <input
@@ -356,15 +480,54 @@ export default function App() {
           </div>
         </form>
 
+        <datalist id="project-names">
+          {projects.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
+
+        {projects.length > 0 ? (
+          <nav className="filters" aria-label="Filter by project">
+            <button
+              type="button"
+              className={
+                filter === "all" ? "filters__item is-active" : "filters__item"
+              }
+              aria-pressed={filter === "all"}
+              onClick={() => setFilter("all")}
+            >
+              All
+            </button>
+            {projects.map((name) => {
+              const active = filter.toLowerCase() === name.toLowerCase();
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  className={
+                    active ? "filters__item is-active" : "filters__item"
+                  }
+                  aria-pressed={active}
+                  onClick={() => setFilter(name)}
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </nav>
+        ) : null}
+
         <section className="log" aria-label="Entries">
-          {sorted.length === 0 ? (
+          {visible.length === 0 ? (
             <p className="empty">
-              Nothing logged yet. One sentence is enough to start.
+              {entries.length === 0
+                ? "Nothing logged yet. One sentence is enough to start."
+                : `Nothing under ${filter} yet.`}
             </p>
           ) : (
             <ul className="entries">
               <AnimatePresence initial={false}>
-                {sorted.map((entry) => (
+                {visible.map((entry) => (
                   <motion.li
                     key={entry.id}
                     className="entry"
@@ -384,12 +547,19 @@ export default function App() {
                     </span>
                     <div className="entry__body">
                       <div className="entry__head">
-                        <time
-                          className="entry__date"
-                          dateTime={entry.date}
-                        >
-                          {shortDate.format(fromKey(entry.date))}
-                        </time>
+                        <span className="entry__meta">
+                          <time
+                            className="entry__date"
+                            dateTime={entry.date}
+                          >
+                            {shortDate.format(fromKey(entry.date))}
+                          </time>
+                          {entry.project ? (
+                            <span className="entry__project">
+                              {entry.project}
+                            </span>
+                          ) : null}
+                        </span>
                         {editingId === entry.id ? null : (
                           <div className="entry__tools">
                             <button
@@ -437,6 +607,18 @@ export default function App() {
                             }}
                             autoFocus
                           />
+                          <label className="entry__edit-project">
+                            <span className="sr-only">Project</span>
+                            <input
+                              type="text"
+                              value={draftProject}
+                              list="project-names"
+                              placeholder="project"
+                              onChange={(event) =>
+                                setDraftProject(event.target.value)
+                              }
+                            />
+                          </label>
                           <div className="entry__edit-actions">
                             <button
                               className="entry__edit-cancel"
@@ -469,15 +651,38 @@ export default function App() {
         </section>
 
         <footer className="foot">
-          <p>Saved in this browser. Nothing leaves your machine.</p>
-          <button
-            className="foot__export"
-            type="button"
-            onClick={exportEntries}
-            disabled={entries.length === 0}
-          >
-            Export JSON
-          </button>
+          <div className="foot__row">
+            <p>Saved in this browser. Nothing leaves your machine.</p>
+            <div className="foot__actions">
+              <input
+                ref={fileRef}
+                className="sr-only"
+                type="file"
+                accept="application/json,.json"
+                onChange={importEntries}
+              />
+              <button
+                className="foot__action"
+                type="button"
+                onClick={() => fileRef.current?.click()}
+              >
+                Import JSON
+              </button>
+              <button
+                className="foot__action"
+                type="button"
+                onClick={exportEntries}
+                disabled={entries.length === 0}
+              >
+                Export JSON
+              </button>
+            </div>
+          </div>
+          {notice ? (
+            <p className="foot__notice" role="status">
+              {notice}
+            </p>
+          ) : null}
         </footer>
       </main>
 
