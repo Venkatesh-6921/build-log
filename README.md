@@ -22,8 +22,8 @@ Open http://localhost:5173.
 - The calendar and the streak always count the whole habit, not the filtered view. Filtering changes what you read, not how well you are doing.
 - Change the date to log a past day; future dates are blocked.
 - An entry longer than three lines is cut to three, with **Read the rest** under it. That opens the whole entry in a card on the same page; the card scrolls when the text is taller than the screen. Escape, the close button, or a click outside puts you back where you were.
-- The pencil edits an entry in place, including its project; the bin deletes it.
-- **Export JSON** downloads every entry, oldest first, as a dated file.
+- The pencil edits an entry in place, including its project; the bin deletes it. A delete is held for five seconds: **Undo** in the footer puts the entry straight back.
+- **Export JSON** downloads every entry, oldest first, as a dated file. The footer remembers the day of your last export and quietly turns amber once it is more than a week old.
 - **Import JSON** merges a file back in. It never replaces what is already there, and it skips any entry id it already has, so importing the same file twice adds nothing.
 
 ## Code layout

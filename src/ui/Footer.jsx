@@ -1,8 +1,35 @@
-export function Footer({ notice, canExport, fileRef, onImport, onExport }) {
+import { daysSince, relativeDay } from "../lib/dates";
+import { EXPORT_STALE_DAYS } from "../lib/io";
+
+// The footer says two things: where the data lives, and how old its backup is.
+// A delete can be undone from here for as long as its notice is on screen.
+export function Footer({
+  notice,
+  canExport,
+  canUndo,
+  onUndo,
+  lastExport,
+  today,
+  fileRef,
+  onImport,
+  onExport,
+}) {
+  const backupAge = lastExport ? daysSince(lastExport, today) : null;
+  const backupText = lastExport ? relativeDay(lastExport, today) : "never";
+  const stale = backupAge === null || backupAge > EXPORT_STALE_DAYS;
+
   return (
     <footer className="foot">
       <div className="foot__row">
-        <p>Saved in this browser. Nothing leaves your machine.</p>
+        <div className="foot__meta">
+          <p>Saved in this browser. Nothing leaves your machine.</p>
+          {canExport ? (
+            <p className="foot__backup" data-stale={stale ? "true" : "false"}>
+              <span className="foot__backup-dot" aria-hidden="true" />
+              Last export: {backupText}
+            </p>
+          ) : null}
+        </div>
 
         <div className="foot__actions">
           <input
@@ -32,7 +59,12 @@ export function Footer({ notice, canExport, fileRef, onImport, onExport }) {
 
       {notice ? (
         <p className="foot__notice" role="status">
-          {notice}
+          <span>{notice}</span>
+          {canUndo ? (
+            <button className="foot__undo" type="button" onClick={onUndo}>
+              Undo
+            </button>
+          ) : null}
         </p>
       ) : null}
     </footer>

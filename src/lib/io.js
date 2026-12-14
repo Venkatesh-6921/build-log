@@ -65,3 +65,27 @@ export function downloadText(text, filename) {
   link.click();
   URL.revokeObjectURL(url);
 }
+
+// A backup is only a backup if you know how old it is. We remember the day of
+// the last export, nothing about the file itself.
+const EXPORT_KEY = "build-log.last-export.v1";
+
+export function readLastExport() {
+  try {
+    return localStorage.getItem(EXPORT_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function markExported(day) {
+  try {
+    localStorage.setItem(EXPORT_KEY, day);
+  } catch {
+    // Private mode can refuse storage; the export still downloaded.
+  }
+  return day;
+}
+
+// Older than a week is when a nudge stops being noise and starts being useful.
+export const EXPORT_STALE_DAYS = 7;

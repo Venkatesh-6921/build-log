@@ -37,9 +37,16 @@ export function todayKey() {
 }
 
 // Recency in words. "Fri 12 Dec" makes you do the arithmetic yourself.
+export function daysSince(key, referenceKey) {
+  return Math.max(
+    0,
+    Math.round((fromKey(referenceKey) - fromKey(key)) / 86400000)
+  );
+}
+
 export function relativeDay(key, referenceKey) {
-  const days = Math.round((fromKey(referenceKey) - fromKey(key)) / 86400000);
-  if (days <= 0) return "today";
+  const days = daysSince(key, referenceKey);
+  if (days === 0) return "today";
   if (days === 1) return "yesterday";
   if (days < 7) return `${days} days ago`;
   return shortDate.format(fromKey(key));

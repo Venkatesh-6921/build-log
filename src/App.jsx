@@ -5,7 +5,9 @@ import { cleanProject, cleanText, entriesForProject } from "./lib/entries";
 import {
   downloadText,
   exportText,
+  markExported,
   parseImport,
+  readLastExport,
 } from "./lib/io";
 import { useEntries } from "./hooks/useEntries";
 import { useLogShape } from "./hooks/useLogShape";
@@ -34,6 +36,8 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [draftProject, setDraftProject] = useState("");
   const [reading, setReading] = useState(null);
+  const [deleted, setDeleted] = useState(null);
+  const [lastExport, setLastExport] = useState(readLastExport);
   const readerRef = useRef(null);
   const fileRef = useRef(null);
 
@@ -55,7 +59,10 @@ export default function App() {
   }, [filter]);
 
   useEffect(() => {
-    if (!notice) return;
+    if (!notice) {
+      setDeleted(null);
+      return;
+    }
     const id = window.setTimeout(() => setNotice(""), 5000);
     return () => window.clearTimeout(id);
   }, [notice]);
@@ -90,8 +97,26 @@ export default function App() {
     cancelEdit();
   }
 
+  // A delete is only final when the notice times out. Until then the entry is
+  // held aside so one click can put it back where it was.
+  function deleteEntry(id) {
+    const entry = entries.find((item) => item.id === id);
+    if (!entry) return;
+    remove(id);
+    setDeleted(entry);
+    setNotice("Entry deleted.");
+  }
+
+  function undoDelete() {
+    if (!deleted) return;
+    merge([deleted]);
+    setDeleted(null);
+    setNotice("Entry restored.");
+  }
+
   function exportEntries() {
     downloadText(exportText(entries), `build-log-${todayKey()}.json`);
+    setLastExport(markExported(today));
   }
 
   async function importEntries(event) {
@@ -107,11 +132,13 @@ export default function App() {
         entries.map((entry) => entry.id)
       );
     } catch {
+      setDeleted(null);
       setNotice("That file isn't a Build log export.");
       return;
     }
 
     if (result.incoming) merge(result.incoming);
+    setDeleted(null);
     setNotice(result.message);
   }
 
@@ -180,13 +207,17 @@ export default function App() {
           onDraftProject={setDraftProject}
           onSaveEdit={saveEdit}
           onCancelEdit={cancelEdit}
-          onDelete={remove}
+          onDelete={deleteEntry}
           onOpenReader={openReader}
         />
 
         <Footer
           notice={notice}
           canExport={entries.length > 0}
+          canUndo={!!deleted}
+          onUndo={undoDelete}
+          lastExport={lastExport}
+          today={today}
           fileRef={fileRef}
           onImport={importEntries}
           onExport={exportEntries}

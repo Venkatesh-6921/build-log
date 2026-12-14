@@ -830,10 +830,34 @@ body {
   gap: 0.75rem;
 }
 
+.foot__meta {
+  display: grid;
+  gap: 0.22rem;
+}
+
 .foot__row p {
   margin: 0;
   color: var(--muted);
   font-size: 0.78rem;
+}
+
+.foot__backup {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.foot__backup[data-stale="true"] {
+  color: #7a5a1f;
+  font-weight: 550;
+}
+
+.foot__backup-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.8;
 }
 
 .foot__actions {
@@ -867,6 +891,10 @@ body {
 }
 
 .foot__notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
   margin: 0.65rem 0 0;
   padding: 0.5rem 0.7rem;
   border-radius: 9px;
@@ -875,6 +903,25 @@ body {
   font-size: 0.8rem;
   font-weight: 550;
   animation: notice-in 220ms ease both;
+}
+
+.foot__undo {
+  flex: none;
+  min-height: 32px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent-deep);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.foot__undo:hover {
+  background: rgb(255 255 255 / 0.45);
 }
 
 /* ------------------------------------------------------------------- reader */
