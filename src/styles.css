@@ -322,8 +322,8 @@ body {
 }
 
 .composer:focus-within {
-  border-color: var(--line-strong);
-  box-shadow: 0 1px 0 rgb(30 41 37 / 0.03), 0 18px 38px -26px rgb(30 41 37 / 0.5);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 18px 38px -26px rgb(30 41 37 / 0.5);
 }
 
 /* No underline: the text sits on a sheet, not on a form line. */
