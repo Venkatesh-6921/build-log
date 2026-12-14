@@ -130,7 +130,10 @@ body {
 }
 
 .composer__text {
+  display: block;
   width: 100%;
+  min-height: 2.6rem;
+  max-height: 9rem;
   padding: 0.35rem 0 0.7rem;
   border: 0;
   border-bottom: 1px solid var(--line-strong);
@@ -140,6 +143,9 @@ body {
   font-family: var(--serif);
   font-size: 1.2rem;
   line-height: 1.4;
+  resize: none;
+  field-sizing: content;
+  overflow-y: auto;
   transition: border-color 180ms ease;
 }
 
@@ -290,12 +296,39 @@ body {
 }
 
 .entry__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   max-width: 60ch;
   margin: 0;
+  overflow: hidden;
   font-family: var(--serif);
   font-size: 1.02rem;
   line-height: 1.6;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.entry__more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin: 0.15rem 0 -0.4rem -0.45rem;
+  padding: 0 0.45rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.entry__more:hover {
+  background: var(--accent-soft);
 }
 
 .entry__edit {
@@ -453,6 +486,169 @@ body {
 .foot__export:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* Reader card — the whole text of a long entry */
+.reader {
+  --reader-max: min(82dvh, 40rem);
+  width: min(100% - 2rem, 34rem);
+  max-height: var(--reader-max);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+  box-shadow: 0 32px 60px -30px rgba(30, 41, 37, 0.42);
+  opacity: 0;
+  transform: translateY(10px) scale(0.99);
+  transition: opacity 200ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1), overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+
+.reader[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  .reader[open] {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+}
+
+.reader::backdrop {
+  background: rgba(24, 34, 30, 0.42);
+  transition: background-color 200ms ease;
+}
+
+@starting-style {
+  .reader[open]::backdrop {
+    background: rgba(24, 34, 30, 0);
+  }
+}
+
+.reader__card {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--reader-max);
+}
+
+.reader__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.7rem 0.6rem 1.35rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.reader__date {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.reader__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.reader__close:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.reader__body {
+  flex: 1;
+  min-height: 0;
+  padding: 1.35rem 1.35rem 1.6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.reader__viewport {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.reader__viewport::before,
+.reader__viewport::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.5rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.reader__viewport::before {
+  top: 0;
+  background: linear-gradient(to bottom, var(--paper), transparent);
+}
+
+.reader__viewport::after {
+  bottom: 0;
+  background: linear-gradient(to top, var(--paper), transparent);
+}
+
+.reader__viewport[data-from="true"]::before,
+.reader__viewport[data-more="true"]::after {
+  opacity: 1;
+}
+
+.reader__text {
+  max-width: 58ch;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.08rem;
+  line-height: 1.72;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reader__foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.6rem 0.7rem;
+  border-top: 1px solid var(--line);
+}
+
+.reader__edit {
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.reader__edit:hover {
+  color: var(--ink);
+  border-color: var(--muted);
 }
 
 /* Focus */

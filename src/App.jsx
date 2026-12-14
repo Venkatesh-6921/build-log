@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, X } from "lucide-react";
 
 const STORAGE_KEY = "build-log.entries.v1";
 
@@ -67,6 +67,51 @@ function streakText(streak) {
   return `${streak} days in a row.`;
 }
 
+function cleanText(value) {
+  return value
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+// Entry text is clamped to three lines. The button only exists when the text
+// really overflows, so a short entry never grows a pointless control.
+function ClampedText({ text, onOpen }) {
+  const textRef = useRef(null);
+  const [clipped, setClipped] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = textRef.current;
+    if (!element) return;
+
+    const measure = () =>
+      setClipped(element.scrollHeight - element.clientHeight > 1);
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text]);
+
+  return (
+    <>
+      <p ref={textRef} className="entry__text">
+        {text}
+      </p>
+      {clipped ? (
+        <button
+          className="entry__more"
+          type="button"
+          onClick={onOpen}
+          aria-haspopup="dialog"
+        >
+          Read the rest
+        </button>
+      ) : null}
+    </>
+  );
+}
+
 export default function App() {
   const reduceMotion = useReducedMotion();
   const [entries, setEntries] = useState(loadEntries);
@@ -74,10 +119,36 @@ export default function App() {
   const [date, setDate] = useState(() => toKey(new Date()));
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState("");
+  const [reading, setReading] = useState(null);
+  const readerRef = useRef(null);
+  const readerBodyRef = useRef(null);
+  const [scrollState, setScrollState] = useState({ more: false, from: false });
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
   }, [entries]);
+
+  // A long entry scrolls inside the card. Each fade only appears when there is
+  // something past that edge, so it never claims there is more than there is.
+  useEffect(() => {
+    const body = readerBodyRef.current;
+    if (!body) return;
+
+    const update = () =>
+      setScrollState({
+        from: body.scrollTop > 4,
+        more: body.scrollTop + body.clientHeight < body.scrollHeight - 4,
+      });
+
+    update();
+    body.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(body);
+    return () => {
+      body.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, [reading]);
 
   const sorted = useMemo(
     () =>
@@ -111,7 +182,7 @@ export default function App() {
 
   function handleSubmit(event) {
     event.preventDefault();
-    const value = text.trim();
+    const value = cleanText(text);
     if (!value) return;
 
     setEntries((previous) => [
@@ -142,7 +213,7 @@ export default function App() {
 
   function saveEdit(event) {
     event.preventDefault();
-    const value = draft.replace(/\s+/g, " ").trim();
+    const value = cleanText(draft);
     if (!value || !editingId) return;
 
     setEntries((previous) =>
@@ -168,6 +239,35 @@ export default function App() {
     link.download = `build-log-${toKey(new Date())}.json`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  function openReader(entry) {
+    setReading(entry);
+    const dialog = readerRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }
+
+  function closeReader() {
+    readerRef.current?.close();
+  }
+
+  // The close transition is CSS. Keep the content mounted while it fades, then
+  // drop it — unless another entry was opened in the meantime.
+  function handleReaderClosed() {
+    window.setTimeout(() => {
+      if (!readerRef.current?.open) setReading(null);
+    }, 260);
+  }
+
+  function handleReaderClick(event) {
+    if (event.target === readerRef.current) closeReader();
+  }
+
+  function editFromReader() {
+    if (!reading) return;
+    const entry = reading;
+    closeReader();
+    startEdit(entry);
   }
 
   return (
@@ -219,11 +319,17 @@ export default function App() {
         <form className="composer" onSubmit={handleSubmit}>
           <label className="composer__line">
             <span className="sr-only">What did you make today?</span>
-            <input
+            <textarea
               className="composer__text"
-              type="text"
               value={text}
+              rows={1}
               onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
               placeholder="What did you make today?"
               autoComplete="off"
             />
@@ -349,7 +455,10 @@ export default function App() {
                           </div>
                         </form>
                       ) : (
-                        <p className="entry__text">{entry.text}</p>
+                        <ClampedText
+                          text={entry.text}
+                          onOpen={() => openReader(entry)}
+                        />
                       )}
                     </div>
                   </motion.li>
@@ -371,6 +480,51 @@ export default function App() {
           </button>
         </footer>
       </main>
+
+      <dialog
+        className="reader"
+        ref={readerRef}
+        onClose={handleReaderClosed}
+        onClick={handleReaderClick}
+        aria-label={
+          reading ? `Entry from ${fullDate.format(fromKey(reading.date))}` : "Entry"
+        }
+      >
+        {reading ? (
+          <div className="reader__card">
+            <header className="reader__head">
+              <time className="reader__date" dateTime={reading.date}>
+                {fullDate.format(fromKey(reading.date))}
+              </time>
+              <button
+                className="reader__close"
+                type="button"
+                onClick={closeReader}
+                aria-label="Close"
+                title="Close"
+              >
+                <X size={18} strokeWidth={1.75} />
+              </button>
+            </header>
+
+            <div className="reader__viewport" data-more={scrollState.more} data-from={scrollState.from}>
+              <div className="reader__body" ref={readerBodyRef}>
+                <p className="reader__text">{reading.text}</p>
+              </div>
+            </div>
+
+            <footer className="reader__foot">
+              <button
+                className="reader__edit"
+                type="button"
+                onClick={editFromReader}
+              >
+                Edit entry
+              </button>
+            </footer>
+          </div>
+        ) : null}
+      </dialog>
     </div>
   );
 }
