@@ -16,7 +16,7 @@ Open http://localhost:5173.
 ## What it does
 
 - Write one line about what you made and save it. Enter saves; Shift+Enter starts a new line.
-- Tag an entry with a project. The filter row under the composer narrows the thread to one project; **All** puts it back.
+- Tag an entry with a project. **Projects** under the composer lists every project with its entry count and how recently you touched it, most recent first; pick one to narrow the thread to it alone, or **All projects** to put it back.
 - The 30-day strip and the streak always count the whole habit, not the filtered view. Filtering changes what you read, not how well you are doing.
 - Change the date to log a past day; future dates are blocked.
 - An entry longer than three lines is cut to three, with **Read the rest** under it. That opens the whole entry in a card on the same page; the card scrolls when the text is taller than the screen. Escape, the close button, or a click outside puts you back where you were.

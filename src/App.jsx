@@ -28,6 +28,15 @@ function fromKey(key) {
   return new Date(year, month - 1, day);
 }
 
+// Recency in words. "Fri 12 Dec" makes you do the arithmetic yourself.
+function relativeDay(key, todayKey) {
+  const days = Math.round((fromKey(todayKey) - fromKey(key)) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  return shortDate.format(fromKey(key));
+}
+
 function loadEntries() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -189,6 +198,44 @@ export default function App() {
           ),
     [sorted, filter]
   );
+
+  // Every project's size and recency in one place: the answer to "what am I
+  // working on" without reading the whole thread.
+  const ledger = useMemo(() => {
+    const today = toKey(new Date());
+    const byProject = new Map();
+    let newest = "";
+
+    entries.forEach((entry) => {
+      if (entry.date > newest) newest = entry.date;
+      if (!entry.project) return;
+
+      const key = entry.project.toLowerCase();
+      const row = byProject.get(key) ?? {
+        key,
+        name: entry.project,
+        count: 0,
+        last: entry.date,
+      };
+      row.count += 1;
+      if (entry.date > row.last) row.last = entry.date;
+      byProject.set(key, row);
+    });
+
+    const rows = [...byProject.values()].sort(
+      (a, b) =>
+        b.last.localeCompare(a.last) ||
+        b.count - a.count ||
+        a.name.localeCompare(b.name)
+    );
+
+    return {
+      today,
+      newest,
+      entries: entries.length,
+      rows: rows.map((row) => ({ ...row, when: relativeDay(row.last, today) })),
+    };
+  }, [entries]);
 
   // A project can disappear when its last entry is deleted or retagged.
   useEffect(() => {
@@ -486,35 +533,54 @@ export default function App() {
           ))}
         </datalist>
 
-        {projects.length > 0 ? (
-          <nav className="filters" aria-label="Filter by project">
-            <button
-              type="button"
-              className={
-                filter === "all" ? "filters__item is-active" : "filters__item"
-              }
-              aria-pressed={filter === "all"}
-              onClick={() => setFilter("all")}
-            >
-              All
-            </button>
-            {projects.map((name) => {
-              const active = filter.toLowerCase() === name.toLowerCase();
-              return (
+        {ledger.rows.length > 0 ? (
+          <section className="ledger" aria-label="Projects">
+            <div className="ledger__head">
+              <h2 className="ledger__title">Projects</h2>
+              <span className="ledger__hint">pick one to read it alone</span>
+            </div>
+            <ul className="ledger__list">
+              <li>
                 <button
-                  key={name}
                   type="button"
                   className={
-                    active ? "filters__item is-active" : "filters__item"
+                    filter === "all" ? "ledger__row is-active" : "ledger__row"
                   }
-                  aria-pressed={active}
-                  onClick={() => setFilter(name)}
+                  aria-pressed={filter === "all"}
+                  onClick={() => setFilter("all")}
                 >
-                  {name}
+                  <span className="ledger__name">All projects</span>
+                  <span className="ledger__count">
+                    {ledger.entries} {ledger.entries === 1 ? "entry" : "entries"}
+                  </span>
+                  <span className="ledger__when">
+                    {ledger.newest ? relativeDay(ledger.newest, ledger.today) : ""}
+                  </span>
                 </button>
-              );
-            })}
-          </nav>
+              </li>
+              {ledger.rows.map((row) => {
+                const active = filter.toLowerCase() === row.key;
+                return (
+                  <li key={row.key}>
+                    <button
+                      type="button"
+                      className={
+                        active ? "ledger__row is-active" : "ledger__row"
+                      }
+                      aria-pressed={active}
+                      onClick={() => setFilter(row.name)}
+                    >
+                      <span className="ledger__name">{row.name}</span>
+                      <span className="ledger__count">
+                        {row.count} {row.count === 1 ? "entry" : "entries"}
+                      </span>
+                      <span className="ledger__when">{row.when}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         ) : null}
 
         <section className="log" aria-label="Entries">
