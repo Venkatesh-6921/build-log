@@ -192,15 +192,15 @@ body {
 }
 
 .masthead__text > * {
-  animation: rise-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .masthead__text > :nth-child(2) {
-  animation-delay: 50ms;
+  animation-delay: 40ms;
 }
 
 .masthead__text > :nth-child(3) {
-  animation-delay: 100ms;
+  animation-delay: 80ms;
 }
 
 /* ------------------------------------------------------------------ mascot */
@@ -433,7 +433,7 @@ body {
   border-radius: 18px;
   background: var(--raised);
   box-shadow: 0 1px 0 rgb(30 41 37 / 0.03), 0 12px 30px -24px rgb(30 41 37 / 0.35);
-  animation: rise-in 560ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 280ms 40ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .calendar__head {
@@ -630,7 +630,7 @@ body {
   border-radius: 18px;
   background: var(--sheet);
   box-shadow: 0 1px 0 rgb(30 41 37 / 0.03), 0 16px 34px -28px rgb(30 41 37 / 0.45);
-  animation: rise-in 560ms 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 280ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
@@ -807,11 +807,6 @@ body {
     background-color 160ms ease, box-shadow 160ms ease;
 }
 
-.composer__save:hover:not(:disabled) {
-  background: #47755f;
-  transform: translateY(-1px);
-}
-
 .composer__save:active:not(:disabled) {
   transform: translateY(1px);
   box-shadow: 0 1px 0 var(--accent-deep);
@@ -828,7 +823,7 @@ body {
 
 .shelf {
   margin-top: 1.7rem;
-  animation: rise-in 560ms 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 280ms 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .shelf__head {
@@ -949,7 +944,7 @@ body {
 
 .ledger {
   margin-top: 2.1rem;
-  animation: rise-in 560ms 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 280ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .ledger__head {
@@ -995,7 +990,7 @@ body {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color 160ms ease, padding-left 160ms ease;
+  transition: background-color 160ms ease;
 }
 
 .ledger__row::before {
@@ -1012,11 +1007,6 @@ body {
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ledger__row:hover {
-  background: rgb(217 230 224 / 0.4);
-  padding-left: 1rem;
-}
-
 .ledger__row.is-active {
   background: rgb(217 230 224 / 0.55);
 }
@@ -1031,6 +1021,7 @@ body {
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ledger__row.is-active .ledger__name {
@@ -1118,7 +1109,7 @@ body {
   background: var(--raised);
   transition: border-color 180ms ease, background-color 180ms ease,
     box-shadow 180ms ease;
-  animation: rise-in 560ms 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 280ms 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .search:focus-within {
@@ -1211,7 +1202,7 @@ body {
   padding: 0.75rem 0 0.8rem;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  animation: rise-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .memory__photo {
@@ -1311,7 +1302,7 @@ body {
 
 .log {
   margin-top: 2.1rem;
-  animation: rise-in 560ms 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 280ms 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .search + .log {
@@ -1361,11 +1352,6 @@ body {
   background: var(--line-strong);
   box-shadow: 0 0 0 3px var(--paper);
   transition: background-color 200ms ease, transform 200ms ease;
-}
-
-.entry:hover .entry__dot {
-  background: var(--accent);
-  transform: scale(1.15);
 }
 
 .entry__body {
@@ -1500,11 +1486,6 @@ body {
   font-weight: 650;
   cursor: pointer;
   transition: color 150ms ease, transform 150ms ease;
-}
-
-.entry__more:hover {
-  color: var(--accent-deep);
-  transform: translateX(2px);
 }
 
 .entry__edit {
@@ -1745,6 +1726,7 @@ body {
 .reader::backdrop {
   background: rgb(30 41 37 / 0.38);
   backdrop-filter: blur(3px);
+  animation: backdrop-in 200ms ease-out;
 }
 
 .reader__card {
@@ -1933,6 +1915,7 @@ body {
 .postcard-dialog::backdrop {
   background: rgb(30 41 37 / 0.42);
   backdrop-filter: blur(3px);
+  animation: backdrop-in 200ms ease-out;
 }
 
 .postcard-shell {
@@ -2193,6 +2176,78 @@ body {
   outline-offset: 3px;
 }
 
+/* --------------------------------------------------------------- pointers */
+
+/* Movement on hover only where there is a real pointer. On a touch screen the
+   style would stick after the tap and the page looks half-pressed. */
+@media (hover: hover) and (pointer: fine) {
+  .composer__save:hover:not(:disabled) {
+    background: #47755f;
+    transform: translateY(-1px);
+  }
+
+  .ledger__row:hover {
+    background: rgb(217 230 224 / 0.4);
+  }
+
+  .ledger__row:hover .ledger__name {
+    transform: translateX(4px);
+  }
+
+  .entry:hover .entry__dot {
+    background: var(--accent);
+    transform: scale(1.15);
+  }
+
+  .entry__more:hover {
+    color: var(--accent-deep);
+    transform: translateX(2px);
+  }
+}
+
+/* ------------------------------------------------------------- press feel */
+
+.calendar__arrow,
+.mood,
+.ledger__row,
+.entry__best,
+.entry__edit-button,
+.entry__delete,
+.entry__more,
+.reader__close,
+.reader__edit,
+.reader__save,
+.postcard__close,
+.postcard__save,
+.foot__action,
+.foot__undo,
+.search__clear {
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease, color 150ms ease, border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.calendar__arrow:active:not(:disabled),
+.mood:active,
+.entry__best:active,
+.entry__edit-button:active,
+.entry__delete:active,
+.entry__more:active,
+.reader__close:active,
+.reader__edit:active,
+.reader__save:active:not(:disabled),
+.postcard__close:active,
+.postcard__save:active:not(:disabled),
+.foot__action:active:not(:disabled),
+.foot__undo:active,
+.search__clear:active {
+  transform: scale(0.96);
+}
+
+.ledger__row:active {
+  background: rgb(217 230 224 / 0.75);
+}
+
 /* ---------------------------------------------------------------- keyframes */
 
 @keyframes rise-in {
@@ -2379,10 +2434,16 @@ body {
   }
 }
 
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes mood-pop {
   0% {
     opacity: 0;
-    transform: translateY(5px) scale(0.45);
+    transform: translateY(5px) scale(0.65);
   }
   60% {
     opacity: 1;
@@ -2397,7 +2458,7 @@ body {
 @keyframes leaf-pop {
   0% {
     opacity: 0;
-    transform: scale(0.2);
+    transform: scale(0.6);
   }
   60% {
     opacity: 1;
@@ -2649,7 +2710,9 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Colour still confirms a press or hover; only movement is removed. */
+    transition-duration: 120ms !important;
+    transition-property: color, background-color, border-color, outline-color, opacity, box-shadow !important;
     scroll-behavior: auto !important;
   }
 

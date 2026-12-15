@@ -28,6 +28,8 @@ const RUNS = [
   { name: "project", file: "build-log-project-probe.mjs", width: 360 },
   { name: "reader", file: "build-log-reader-probe.mjs", width: 1440 },
   { name: "reader", file: "build-log-reader-probe.mjs", width: 390 },
+  { name: "motion", file: "build-log-motion-probe.mjs", width: 1440 },
+  { name: "motion", file: "build-log-motion-probe.mjs", width: 390 },
   { name: "pwa", file: "build-log-pwa-probe.mjs", width: 1440 },
 ];
 
