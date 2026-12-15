@@ -13,6 +13,14 @@ npm run dev
 
 Open http://localhost:5173.
 
+## Check it
+
+```sh
+npm run check
+```
+
+That builds the site, serves it at `/build-log/`, and runs all five browser gates — more, animal, project, reader and PWA — at a desktop width and at a phone width. Every run must pass; the command exits non-zero if one does not. The probes live in `scripts/probes/` and drive headless Microsoft Edge over CDP, so they need Windows with Edge installed and `npm install` already run. A failure prints only the failed checks.
+
 ## What it does
 
 - Write one line about what you made and save it. Enter saves; Shift+Enter starts a new line.
