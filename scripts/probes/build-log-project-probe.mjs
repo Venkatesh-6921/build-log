@@ -474,6 +474,36 @@ async function main() {
     /today/.test(backupAfter.text) && backupAfter.stale === 'false',
     `line: ${backupAfter.text}, stale: ${backupAfter.stale}`)
 
+  const exportedMarkdown = await evaluate(page, `(async () => {
+    let blob = null
+    let name = ''
+    const create = URL.createObjectURL
+    const click = HTMLAnchorElement.prototype.click
+    URL.createObjectURL = (value) => { blob = value; return create.call(URL, value) }
+    HTMLAnchorElement.prototype.click = function () { name = this.download }
+    const button = Array.from(document.querySelectorAll('.foot__action')).find((b) => b.textContent.trim() === 'Export Markdown')
+    button.click()
+    await new Promise((r) => setTimeout(r, 150))
+    URL.createObjectURL = create
+    HTMLAnchorElement.prototype.click = click
+    const text = await blob.text()
+    return {
+      name,
+      text,
+      bullets: text.split('\\n').filter((line) => line.startsWith('- ')).length,
+      days: text.split('\\n').filter((line) => /^## \\d{4}-\\d{2}-\\d{2}$/.test(line)).length,
+      tagged: text.includes('**pica-mascot**') && text.includes('Imported one.'),
+    }
+  })()`)
+
+  check('Export Markdown downloads a dated .md file',
+    /^build-log-\d{4}-\d{2}-\d{2}\.md$/.test(exportedMarkdown.name),
+    `name: ${exportedMarkdown.name}`)
+  check('Markdown export lists every entry under its day',
+    exportedMarkdown.text.startsWith('# Build log') && exportedMarkdown.bullets === exported.count &&
+      exportedMarkdown.days >= 2 && exportedMarkdown.tagged,
+    `${exportedMarkdown.bullets} bullets, ${exportedMarkdown.days} days`)
+
   // --- delete can be undone ----------------------------------------------
   const undo = await evaluate(page, `(async () => {
     const rowsBefore = document.querySelectorAll('.entry').length
@@ -533,6 +563,70 @@ async function main() {
   check(`every calendar day stays inside its grid at ${width}px`, layout.calendarInside === true)
   check(`the longest stat stays on the streak line at ${width}px`,
     width < 720 || layout.streakSameLine === true)
+
+  // --- a draft survives a reload; a refused save warns -------------------
+  await evaluate(page, `localStorage.removeItem('build-log.draft.v1')`)
+  const draft = await evaluate(page, `(async () => {
+    const area = document.querySelector('.composer__text')
+    const setText = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
+    setText.call(area, 'Half a line before closing the tab.')
+    area.dispatchEvent(new Event('input', { bubbles: true }))
+    await new Promise((r) => setTimeout(r, 160))
+    return JSON.parse(localStorage.getItem('build-log.draft.v1') || 'null')
+  })()`)
+  check('a half-written line is kept in storage',
+    draft?.text === 'Half a line before closing the tab.', JSON.stringify(draft))
+
+  await page.send('Page.reload')
+  await sleep(1200)
+  const restored = await evaluate(page, `(() => ({
+    text: document.querySelector('.composer__text')?.value ?? '',
+    notice: document.querySelector('.foot__notice')?.textContent ?? '',
+  }))()`)
+  check('the draft comes back after a reload',
+    restored.text === 'Half a line before closing the tab.' && /Draft restored/.test(restored.notice),
+    `text: ${JSON.stringify(restored.text)}, notice: ${restored.notice}`)
+
+  const cleared = await evaluate(page, `(async () => {
+    const area = document.querySelector('.composer__text')
+    const setText = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
+    setText.call(area, '')
+    area.dispatchEvent(new Event('input', { bubbles: true }))
+    await new Promise((r) => setTimeout(r, 160))
+    return localStorage.getItem('build-log.draft.v1')
+  })()`)
+  check('emptying the composer clears the saved draft', cleared === null,
+    cleared === null ? '' : `still ${cleared.slice(0, 40)}`)
+
+  const refused = await evaluate(page, `(async () => {
+    const proto = Storage.prototype
+    const original = proto.setItem
+    proto.setItem = function (key, value) {
+      if (key === 'build-log.entries.v1') throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      return original.call(this, key, value)
+    }
+    const before = document.querySelectorAll('.entry').length
+    const area = document.querySelector('.composer__text')
+    const setText = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
+    setText.call(area, 'Kept for this session only.')
+    area.dispatchEvent(new Event('input', { bubbles: true }))
+    await new Promise((r) => setTimeout(r, 80))
+    document.querySelector('.composer').requestSubmit()
+    await new Promise((r) => setTimeout(r, 260))
+    const warning = document.querySelector('.foot__warn')
+    const result = {
+      before,
+      rows: document.querySelectorAll('.entry').length,
+      warn: warning?.textContent.trim() ?? '',
+      role: warning?.getAttribute('role') ?? null,
+    }
+    proto.setItem = original
+    return result
+  })()`)
+  check('a refused save keeps the entry in the thread and warns',
+    refused.rows === refused.before + 1 && /refused to save/i.test(refused.warn) &&
+      refused.role === 'status',
+    `${refused.before} -> ${refused.rows} rows, warn: ${refused.warn}`)
 
   const failed = results.filter((r) => !r.pass)
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`)

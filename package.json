@@ -1,12 +1,16 @@
 {
   "name": "build-log",
+  "description": "A quiet daily record of what you made.",
+  "homepage": "https://venkatesh-6921.github.io/build-log/",
+  "license": "MIT",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "og": "node scripts/make-og.mjs",
     "check": "npm run build && node scripts/check.mjs"
   },
   "dependencies": {

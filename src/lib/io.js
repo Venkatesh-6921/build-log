@@ -62,8 +62,36 @@ export function exportText(entries) {
   return JSON.stringify(ordered, null, 2);
 }
 
-export function downloadText(text, filename) {
-  const blob = new Blob([text], { type: "application/json" });
+// A plain Markdown copy for a README, a PR or an issue: grouped by day, oldest
+// first, one bullet per entry. Moods and projects stay as small inline labels.
+export function exportMarkdown(entries) {
+  const ordered = [...entries].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.addedAt - b.addedAt
+  );
+  const byDay = new Map();
+  for (const entry of ordered) {
+    if (!byDay.has(entry.date)) byDay.set(entry.date, []);
+    byDay.get(entry.date).push(entry);
+  }
+
+  const lines = ["# Build log", ""];
+  for (const [day, dayEntries] of byDay) {
+    lines.push(`## ${day}`, "");
+    for (const entry of dayEntries) {
+      const meta = [entry.project && `**${entry.project}**`, entry.mood]
+        .filter(Boolean)
+        .join(" · ");
+      const [first, ...rest] = entry.text.split("\n");
+      lines.push(`- ${entry.best ? "★ " : ""}${meta ? `${meta} — ` : ""}${first}`);
+      for (const more of rest) lines.push(`  ${more}`);
+    }
+    lines.push("");
+  }
+  return `${lines.join("\n").trimEnd()}\n`;
+}
+
+export function downloadText(text, filename, type = "application/json") {
+  const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

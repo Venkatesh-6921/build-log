@@ -12,9 +12,10 @@ import {
 // the four things you can do to them. Components never touch localStorage.
 export function useEntries() {
   const [entries, setEntries] = useState(loadEntries);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
-    persistEntries(entries);
+    setSaveFailed(!persistEntries(entries));
   }, [entries]);
 
   const add = useCallback((input) => {
@@ -33,5 +34,5 @@ export function useEntries() {
     setEntries((previous) => [...previous, ...incoming]);
   }, []);
 
-  return { entries, add, edit, remove, merge };
+  return { entries, add, edit, remove, merge, saveFailed };
 }

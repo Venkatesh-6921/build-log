@@ -4,11 +4,13 @@ import { fromKey, fullDate, monthKey, shortDate, shiftMonth, todayKey } from "./
 import { cleanProject, cleanText, entriesForProject, searchEntries } from "./lib/entries";
 import {
   downloadText,
+  exportMarkdown,
   exportText,
   markExported,
   parseImport,
   readLastExport,
 } from "./lib/io";
+import { loadDraft, saveDraft } from "./lib/draft";
 import { memoryCandidates, monthsAgoLabel } from "./lib/memories";
 import { buildWeekCard } from "./lib/postcard";
 import { downloadPostcard, downloadQuoteCard } from "./lib/postcardPng";
@@ -32,7 +34,7 @@ import { WeekPostcard } from "./ui/WeekPostcard";
 // is being read, which entry is being edited, and the last message shown.
 // Entries, dates and derived shapes come from hooks; rendering comes from ui/.
 export default function App() {
-  const { entries, add, edit, remove, merge } = useEntries();
+  const { entries, add, edit, remove, merge, saveFailed } = useEntries();
   const { restDays, takeRest } = useRestDays();
   const [monthDate, setMonthDate] = useState(() => new Date());
   const [monthDirection, setMonthDirection] = useState(1);
@@ -48,14 +50,17 @@ export default function App() {
     todayMood,
   } = useLogShape(entries, restDays, monthDate);
 
-  const [text, setText] = useState("");
-  const [date, setDate] = useState(todayKey);
-  const [project, setProject] = useState("");
-  const [mood, setMood] = useState("");
+  const [restoredDraft] = useState(() => loadDraft(todayKey()));
+  const [text, setText] = useState(() => restoredDraft?.text ?? "");
+  const [date, setDate] = useState(() => restoredDraft?.date ?? todayKey());
+  const [project, setProject] = useState(() => restoredDraft?.project ?? "");
+  const [mood, setMood] = useState(() => restoredDraft?.mood ?? "");
   const [filter, setFilter] = useState("all");
   const [day, setDay] = useState("");
   const [query, setQuery] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(() =>
+    restoredDraft?.text ? "Draft restored." : ""
+  );
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState("");
   const [draftProject, setDraftProject] = useState("");
@@ -145,6 +150,12 @@ export default function App() {
     return () => window.clearTimeout(id);
   }, [notice]);
 
+  // Keep whatever is half-written in the composer across reloads and closed
+  // tabs. Emptying the box removes the saved draft.
+  useEffect(() => {
+    saveDraft({ text, project, mood, date });
+  }, [text, project, mood, date]);
+
   function handleSubmit(event) {
     event.preventDefault();
     const value = cleanText(text);
@@ -217,6 +228,14 @@ export default function App() {
   function exportEntries() {
     downloadText(exportText(entries), `build-log-${todayKey()}.json`);
     setLastExport(markExported(today));
+  }
+
+  function exportEntriesMarkdown() {
+    downloadText(
+      exportMarkdown(entries),
+      `build-log-${todayKey()}.md`,
+      "text/markdown;charset=utf-8"
+    );
   }
 
   function shuffleMemory() {
@@ -424,6 +443,8 @@ export default function App() {
           fileRef={fileRef}
           onImport={importEntries}
           onExport={exportEntries}
+          onExportMarkdown={exportEntriesMarkdown}
+          saveFailed={saveFailed}
         />
       </main>
 

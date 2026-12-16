@@ -1628,6 +1628,11 @@ body {
   font-weight: 550;
 }
 
+.foot__warn {
+  color: #7a5a1f;
+  font-weight: 600;
+}
+
 .foot__backup-dot {
   width: 5px;
   height: 5px;
@@ -1638,6 +1643,7 @@ body {
 
 .foot__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
 }
 

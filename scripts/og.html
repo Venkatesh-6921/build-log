@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build log — social card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #ecf0ee;
+    --sheet: #fbfcfb;
+    --ink: #1e2925;
+    --muted: #5c6b64;
+    --accent: #2f5445;
+    --accent-soft: #d9e6e0;
+    --line: #cfdad4;
+    --gold: #e8b04b;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    width: 1200px;
+    height: 630px;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  body {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 44px;
+    padding: 64px 80px;
+    background-color: var(--paper);
+    background-image: radial-gradient(rgb(30 41 37 / 0.09) 0.8px, transparent 0.9px);
+    background-size: 18px 18px;
+    color: var(--ink);
+    font-family: "Schibsted Grotesk", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* One soft wash behind the art, the same cool mist as the app. */
+  body::after {
+    content: "";
+    position: absolute;
+    right: -140px;
+    top: -120px;
+    width: 640px;
+    height: 640px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(217 230 224 / 0.95), rgb(217 230 224 / 0) 68%);
+    pointer-events: none;
+  }
+
+  .copy {
+    position: relative;
+    z-index: 1;
+    max-width: 650px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    color: var(--accent);
+    font-size: 25px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  .brand svg { display: block; width: 34px; height: 34px; }
+
+  h1 {
+    margin: 28px 0 18px;
+    font-family: "Literata", Georgia, serif;
+    font-weight: 500;
+    font-size: 80px;
+    line-height: 1.03;
+    letter-spacing: -0.028em;
+  }
+
+  h1 em { color: var(--accent); font-style: italic; }
+
+  .lede {
+    margin: 0;
+    max-width: 560px;
+    color: var(--muted);
+    font-size: 26px;
+    line-height: 1.42;
+  }
+
+  .sample {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 34px;
+    padding: 14px 20px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: var(--sheet);
+    box-shadow: 0 14px 30px -24px rgb(30 41 37 / 0.55);
+    font-size: 20px;
+  }
+
+  .sample__dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+
+  .sample__tag {
+    flex: none;
+    margin-left: 4px;
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .art {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    width: 340px;
+    height: 340px;
+  }
+
+  .art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 86px;
+    box-shadow: 0 34px 64px -36px rgb(30 41 37 / 0.6);
+  }
+
+  .spark {
+    position: absolute;
+    top: -14px;
+    right: -12px;
+    width: 56px;
+    height: 56px;
+    color: var(--gold);
+  }
+</style>
+</head>
+<body>
+  <div class="copy">
+    <div class="brand">
+      <svg viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="18" r="12.5" fill="#1e2925"/>
+        <circle cx="7.2" cy="8.4" r="4.1" fill="#1e2925"/>
+        <circle cx="26.8" cy="8.4" r="4.1" fill="#1e2925"/>
+        <circle cx="12.6" cy="17.6" r="3.2" fill="#f5f1e6"/>
+        <circle cx="21.4" cy="17.6" r="3.2" fill="#f5f1e6"/>
+        <ellipse cx="17" cy="24.4" rx="7.4" ry="5.6" fill="#f5f1e6"/>
+        <ellipse cx="17" cy="23.2" rx="2.3" ry="1.6" fill="#1e2925"/>
+      </svg>
+      <span>Build log</span>
+    </div>
+
+    <h1>One line <em>a day.</em></h1>
+
+    <p class="lede">
+      A quiet record of what you made — a streak, a calendar, and your
+      projects as one thread.
+    </p>
+
+    <div class="sample">
+      <span class="sample__dot" aria-hidden="true"></span>
+      <span>Built the first version of the build log.</span>
+      <span class="sample__tag">build-log</span>
+    </div>
+  </div>
+
+  <div class="art">
+    <img src="../public/pwa-512.png" alt="" />
+    <svg class="spark" viewBox="0 0 56 56" aria-hidden="true">
+      <path d="M28 2c2.4 12.6 8.4 19.6 24 26-15.6 6.4-21.6 13.4-24 26-2.4-12.6-8.4-19.6-24-26 15.6-6.4 21.6-13.4 24-26Z" fill="currentColor"/>
+    </svg>
+  </div>
+</body>
+</html>

@@ -15,6 +15,8 @@ export function Footer({
   fileRef,
   onImport,
   onExport,
+  onExportMarkdown,
+  saveFailed,
 }) {
   const backupAge = lastExport ? daysSince(lastExport, today) : null;
   const backupText = lastExport ? relativeDay(lastExport, today) : "never";
@@ -24,7 +26,13 @@ export function Footer({
     <footer className="foot">
       <div className="foot__row">
         <div className="foot__meta">
-          <p>Saved in this browser. Nothing leaves your machine.</p>
+          {saveFailed ? (
+            <p className="foot__warn" role="status">
+              This browser refused to save. Export JSON before closing the tab.
+            </p>
+          ) : (
+            <p>Saved in this browser. Nothing leaves your machine.</p>
+          )}
           {canExport ? (
             <p className="foot__backup" data-stale={stale ? "true" : "false"}>
               <span className="foot__backup-dot" aria-hidden="true" />
@@ -55,6 +63,14 @@ export function Footer({
             disabled={!canExport}
           >
             Export JSON
+          </button>
+          <button
+            className="foot__action"
+            type="button"
+            onClick={onExportMarkdown}
+            disabled={!canExport}
+          >
+            Export Markdown
           </button>
           {canPostcard ? (
             <button

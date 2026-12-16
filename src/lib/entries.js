@@ -17,7 +17,14 @@ export function loadEntries() {
 }
 
 export function persistEntries(entries) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    return true;
+  } catch {
+    // A full or locked browser still keeps this session running, and the
+    // footer warns that the log is not being written to disk.
+    return false;
+  }
 }
 
 export function cleanText(value) {

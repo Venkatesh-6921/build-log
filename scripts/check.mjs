@@ -6,7 +6,7 @@
 // Requires Microsoft Edge (the probes drive it over CDP) and `npm install`.
 
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -46,6 +46,46 @@ for (const run of RUNS) {
     process.exit(1);
   }
 }
+
+// Built files a visitor or GitHub sees before the app even boots.
+const staticResults = [];
+function staticCheck(name, pass, detail = "") {
+  staticResults.push({ name, pass, detail });
+}
+
+const builtHtml = readFileSync(join(root, "docs", "index.html"), "utf8");
+staticCheck(
+  "built index carries social meta",
+  builtHtml.includes('rel="canonical"') &&
+    builtHtml.includes('property="og:image"') &&
+    builtHtml.includes("summary_large_image"),
+  "canonical, og:image, twitter:card",
+);
+
+const ogPath = join(root, "docs", "og.png");
+let og = null;
+if (existsSync(ogPath)) {
+  const data = readFileSync(ogPath);
+  og = { width: data.readUInt32BE(16), height: data.readUInt32BE(20), bytes: data.length };
+}
+staticCheck(
+  "docs/og.png is a 1200x630 PNG",
+  og?.width === 1200 && og?.height === 630 && og.bytes > 20000,
+  og ? `${og.width}x${og.height}, ${og.bytes} B` : "missing",
+);
+
+const license = existsSync(join(root, "LICENSE"))
+  ? readFileSync(join(root, "LICENSE"), "utf8")
+  : "";
+staticCheck("LICENSE is MIT", license.startsWith("MIT License"));
+
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+staticCheck(
+  "package.json names its licence and home",
+  pkg.license === "MIT" &&
+    pkg.homepage === "https://venkatesh-6921.github.io/build-log/",
+  `${pkg.license ?? "none"} · ${pkg.homepage ?? "no homepage"}`,
+);
 
 let alreadyServing = false;
 try {
@@ -103,6 +143,10 @@ function runProbe(file, width) {
 console.log("build-log check");
 console.log(`  site  ${SITE}`);
 console.log(`  runs  ${RUNS.length}\n`);
+for (const item of staticResults) {
+  console.log(`  ${item.pass ? "PASS" : "FAIL"}  files   ${item.name}${item.detail ? ` — ${item.detail}` : ""}`);
+}
+console.log("");
 
 const results = [];
 try {
@@ -136,14 +180,17 @@ try {
 }
 
 const failed = results.filter((result) => !result.ok);
+const failedFiles = staticResults.filter((result) => !result.pass);
 const checks = results.reduce((sum, result) => sum + result.total, 0);
 const passedChecks = results.reduce((sum, result) => sum + result.passed, 0);
+const fileChecks = staticResults.length;
 
 console.log("");
-if (failed.length) {
-  console.log(`${results.length - failed.length}/${results.length} runs passed · ${passedChecks}/${checks} checks`);
-  console.log(`failed: ${failed.map((result) => `${result.name}@${result.width}`).join(", ")}`);
+if (failed.length || failedFiles.length) {
+  console.log(`${results.length - failed.length}/${results.length} runs passed · ${passedChecks}/${checks} browser checks · ${fileChecks - failedFiles.length}/${fileChecks} file checks`);
+  if (failed.length) console.log(`failed: ${failed.map((result) => `${result.name}@${result.width}`).join(", ")}`);
+  if (failedFiles.length) console.log(`failed files: ${failedFiles.map((result) => result.name).join(", ")}`);
   process.exitCode = 1;
 } else {
-  console.log(`${results.length}/${results.length} runs passed · ${checks} checks`);
+  console.log(`${results.length}/${results.length} runs passed · ${checks} browser checks · ${fileChecks} file checks`);
 }
