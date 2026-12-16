@@ -1144,6 +1144,13 @@ body {
   color: #8c9a94;
 }
 
+/* The pill already draws the focus ring. Without this the global
+   :focus-visible rule paints a second, square outline inside it. */
+.search__input:focus,
+.search__input:focus-visible {
+  outline: none;
+}
+
 .search__input::-webkit-search-cancel-button,
 .search__input::-webkit-search-decoration {
   -webkit-appearance: none;

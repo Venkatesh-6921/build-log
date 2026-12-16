@@ -261,6 +261,18 @@ async function main() {
   })()`)
   check('pressing / jumps to search', slash === true)
 
+  const searchRing = await evaluate(page, `(() => {
+    const input = document.querySelector('.search__input')
+    const style = getComputedStyle(input)
+    return {
+      outline: style.outlineStyle,
+      shadow: getComputedStyle(document.querySelector('.search')).boxShadow,
+    }
+  })()`)
+  check('the search field draws one ring, not two',
+    searchRing.outline === 'none' && searchRing.shadow !== 'none',
+    `outline: ${searchRing.outline}`)
+
   const escaped = await evaluate(page, `(async () => {
     const input = document.querySelector('.search__input')
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
